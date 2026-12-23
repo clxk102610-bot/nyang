@@ -28,7 +28,7 @@ h1 small{display:block;font-size:.32em;color:#fff;-webkit-text-stroke:7px var(--
 <script>// 멀리 있는 친구와 같이 하기. 게임은 그대로 window.Net / window.onNet만 쓰고, 여기서 와이파이(앱)와 중계 서버를 합친다.
 // 게임이 보는 친구 번호(1~5)는 와이파이 친구와 멀리 있는 친구가 겹치지 않게 다시 매긴다.
 (()=>{
-const HOST='nyang-relay.nyang-4a9c3511.workers.dev',GAME='NYANGFIGHT',VER='1',C='\x01',N=window.Net;if(!N)return;
+const HOST='nyang-relay.nyang-4a9c3511.workers.dev',GAME='NYANGFIGHT',VER='1',C='\x01',N=window.Net||{host(){},join(){},stop(){},send(){},kick(){}};if(!window.Net&&!HOST)return;
 let on=null,role=0,ws=null,st='',code='',mode='',last=0,sent=0,pad=null,num='',tip='',bar=null;
 const map=new Map();                       // 게임 번호 → [어디서(L/F), 거기 번호]
 const tell=(id,s)=>{if(s[0]==='\x03'){V.got(id,s.slice(1));return}if(on)on(id,s);V.ev(id,s)};
@@ -71,10 +71,10 @@ function lost(){                           // 중계 서버와 끊김
 function dial(r,c,msg){cut();st='try';tip='';last=Date.now();
   let w;try{w=new WebSocket('wss://'+HOST+'/r/'+c+'?role='+r+'&g='+GAME+'&v='+VER)}catch(e){lost();return}
   ws=w;w.onmessage=e=>{if(ws!==w)return;last=Date.now();msg(String(e.data))};w.onclose=w.onerror=()=>{if(ws===w)lost()};ui()}
-function call(n=0){if(role!==1||st)return;code=String(100000+Math.floor(Math.random()*900000));
+function call(n=0,fix){if(role!==1||st)return;code=fix||String(100000+Math.floor(Math.random()*900000));
   dial('host',code,s=>{
     if(s===C+'ok'){st='on';ui();return}
-    if(s===C+'busy'){cut();st='';if(n<5)call(n+1);else lost();return}
+    if(s===C+'busy'){cut();st='';if(fix)return;if(n<5)call(n+1);else lost();return}
     const i=s.indexOf('|');if(i<1)return;const t=+s.slice(0,i),m=s.slice(i+1);
     if(m===C+'open'){got('F',t,'!open');if(find('F',t))offer(t)}else if(m===C+'close'){drop(t);got('F',t,'!close')}else if(m[0]===S)sigIn(t,m.slice(1));else give(t,m)})}
 const WHY={none:'그 번호의 방이 없어요. 번호를 다시 확인해 주세요.',full:'방이 꽉 찼어요.',game:'그 번호는 다른 게임의 방이에요.'};
@@ -176,7 +176,19 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)off()});
 window.VOICE={on,off,get L(){return L},get mic(){return!!mic},get out(){return[...O.values()].filter(p=>p.ok).length},get in(){return[...I.values()].filter(p=>p.ok).length},get I(){return I}};
 return{got,ev,reset}})();
 
-window.FAR={call,enter,get code(){return code},get st(){return st},get tip(){return tip},get direct(){return[...peers.values()].filter(p=>p.tx&&p.rx).length}};
+// ---- 냥냥마을 오락실 파티: 마을에서 받은 표(nyang.party)를 보고 저절로 같은 방에 모인다 ----
+let PT=null;try{const v=JSON.parse(localStorage.getItem('nyang.party')||'null');localStorage.removeItem('nyang.party');if(v&&Date.now()-v.t<90000&&/^\d{6}$/.test(v.c)&&decodeURIComponent(location.pathname).endsWith('/'+v.g))PT=v}catch(e){}
+if(PT&&HOST){const t0=Date.now(),vis=b=>b.offsetParent!==null||(b.getClientRects&&b.getClientRects().length>0),
+  tap=L=>{const B=[...document.querySelectorAll('button')].filter(b=>b!==bar&&!b.disabled&&vis(b));for(const l of L)for(const b of B){const x=(b.textContent||'').trim();if(typeof l==='string'?x.startsWith(l):l.test(x)){PT.tap=x;b.click();return true}}return false};
+  let go=0,tried=0,full=0;
+  const iv=setInterval(()=>{const now=Date.now(),el=now-t0;if(el>90000){clearInterval(iv);return}
+    if(!go){if(typeof window.lobby!=='function'||!document.body)return;if(!role)try{window.lobby()}catch(e){}if(tap([PT.h?'방 만들기':'들어가기']))go=1;return}
+    if(PT.h){if(role!==1){clearInterval(iv);return}
+      if(!st&&now-tried>1500){tried=now;call(0,PT.c)}
+      if(st==='on'){const n=map.size+1;if(!full&&(n>=PT.n||n>=2&&el>30000))full=now;
+        if(full&&now-full>2500&&tap(['출발!','싸움 시작!','카드 나누기!','시작!','이어서 하기','시작',/한 판!$/]))clearInterval(iv)}}
+    else{if(role!==2||mode){clearInterval(iv);return}if(st!=='try'&&now-tried>1500){tried=now;enter(PT.c)}}},300)}
+window.FAR={party:()=>PT,call,enter,get code(){return code},get st(){return st},get tip(){return tip},get direct(){return[...peers.values()].filter(p=>p.tx&&p.rx).length}};
 })();
 </script>
 <script>
