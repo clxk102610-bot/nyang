@@ -696,7 +696,7 @@ const send=o=>{if(NET.role===2)window.Net.send(-1,JSON.stringify(o));else if(NET
 function leave(){NET.role=0;RC=null;NET.P.clear();NET.busy=0;window.Net.stop()}
 function sheet(t,s,list,bs){$('nt').textContent=t;$('ns').textContent=s;const L=$('nl');L.innerHTML='';list.forEach(([q,a,b])=>{const d=document.createElement('div'),k=document.createElement('canvas'),x=document.createElement('span'),y=document.createElement('b');k.width=k.height=92;g=k.getContext('2d');g.scale(1.1,1.1);g.translate(40,78);other=true;kitty(q.cat,1,0);other=false;g=g0;d.style.borderColor=COL[q.id%6];if(q.id===NET.id)d.className='me';x.textContent=a;y.textContent=b;d.append(k,x,y);L.append(d)});
   const R=$('nr');R.innerHTML='';for(const[a,f,c,off]of bs){const b=document.createElement('button');b.className='b '+(c||'');b.textContent=a;b.disabled=!!off;b.onclick=()=>{wake();f()};R.append(b)}if(st!=='net')show('net')}
-const info=()=>{send({cat:me,md});if(NET.role)lobby()},home_=['처음 화면으로',()=>show('home')];
+const info=()=>{send({cat:me,md});if(NET.role)lobby()},home_=['처음 화면으로',()=>show('home')],out_=['방에서 나가기',()=>show('home')];
 function lobby(){const L=[...NET.P.values()].sort((a,b)=>a.id-b.id);
   if(!NET.role){sheet('여럿이 하기','같은 와이파이면 바로 이어져요. 멀리 있는 친구와는 방 번호로 만나요. 가장 높이 오르면 1등!',[],[['방 만들기',()=>{NET.role=1;NET.id=0;NET.P.clear();NET.P.set(0,{id:0,cat:me,md,win:0,i:0});window.Net.host();lobby()},'y'],['들어가기',()=>{NET.role=2;NET.id=-1;window.Net.join();sheet('방을 찾는 중…','친구가 먼저 방 만들기를 눌러야 해요. 멀리 있는 방은 오른쪽 위 단추로 번호를 넣으세요.',[],[home_])},'p'],home_]);return}
   if(NET.role===2&&NET.id<0)return;
@@ -713,8 +713,8 @@ function raceTick(dt){if(RC.cd>0){const n=Math.ceil(RC.cd-.6);RC.cd-=dt;if(n!==R
 function judge(){if(RC.end)return;const L=order(),A=L.filter(q=>!q.d);if(!A.length||(A.length===1&&(L.length===1||L[0]===A[0]&&L[0].i>L[1].i))){const s=L.map(q=>[q.id,q.i]);const top=L.filter(q=>q.i===L[0].i);for(const q of top)q.win++;NET.busy=0;cast({end:s});lob();finish(s)}}
 function finish(s){if(!RC||RC.end)return;RC.end=1;for(const[id,i]of s){const q=NET.P.get(id);if(q){q.i=i}}if(!w.dead){w.dead='end';bank()}
   const rk=s.findIndex(a=>a[0]===NET.id),my=rk<0?0:s.filter(a=>a[1]>s[rk][1]).length+1,gift=my===1?30:10;if(rk>=0){fish+=gift;store.set('fish',fish)}my===1?SFX.best():SFX.zone();
-  say(my===1?'1등!':my+'등!',1500);const rc=RC;setTimeout(()=>{if(RC!==rc||!NET.role)return;RC=null;const L=s.map(([id,i])=>[NET.P.get(id),i]).filter(a=>a[0]);sheet(my===1?'내가 1등!':L[0]?pn(L[0][0])+' 1등!':'끝!','생선 '+gift+'마리를 받았어요',L.map(([q,i],k)=>[q,(s.filter(a=>a[1]>i).length+1)+'등 · '+pn(q),i+'칸']),[...(NET.role===1?[['한 판 더',hostGo,'y',NET.P.size<2]]:[]),['모인 고양이 보기',lobby],home_])},1400)}
-function waitSheet(){const L=order(),k=L.map(q=>q.id+':'+q.i+q.d).join();if(RC.wk===k&&st==='net')return;RC.wk=k;sheet('나는 '+w.i+'칸!','남은 친구를 응원해요',L.map((q,n)=>[q,(n+1)+'등 · '+pn(q)+(q.d?' (떨어짐)':' 오르는 중'),q.i+'칸']),[home_])}
+  say(my===1?'1등!':my+'등!',1500);const rc=RC;setTimeout(()=>{if(RC!==rc||!NET.role)return;RC=null;const L=s.map(([id,i])=>[NET.P.get(id),i]).filter(a=>a[0]);sheet(my===1?'내가 1등!':L[0]?pn(L[0][0])+' 1등!':'끝!','생선 '+gift+'마리를 받았어요'+(NET.role===1?'':' · 방장이 한 판 더를 누르면 같이 시작해요'),L.map(([q,i],k)=>[q,(s.filter(a=>a[1]>i).length+1)+'등 · '+pn(q),i+'칸']),[...(NET.role===1?[['한 판 더',hostGo,'y',NET.P.size<2]]:[]),['모인 고양이 보기',lobby],out_])},1400)}
+function waitSheet(){const L=order(),k=L.map(q=>q.id+':'+q.i+q.d).join();if(RC.wk===k&&st==='net')return;RC.wk=k;sheet('나는 '+w.i+'칸!','남은 친구를 응원해요. 다 끝나면 결과가 나와요.',L.map((q,n)=>[q,(n+1)+'등 · '+pn(q)+(q.d?' (떨어짐)':' 오르는 중'),q.i+'칸']),[out_])}
 function recv(id,o){const q=NET.P.get(id);if(!q)return; // 방장이 받는 말
   if(typeof o.cat==='number'){q.cat=CATS[o.cat]?o.cat:0;q.md=o.md==='hot'?'hot':'mild';lob();if(st==='net'&&!RC)lobby()}
   if(typeof o.i==='number'&&q.in&&NET.busy&&!q.d){q.i=Math.max(q.i,esc(o.i));q.f=o.f<0?-1:1;q.d=o.d?1:0;q.v=o.v?1:0;NET.dirty=1}
