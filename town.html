@@ -405,7 +405,7 @@ function hud(){if(!me)return;$('coin').textContent='💰 '+nf(me.c)+'냥';$('her
 $('coin').onclick=()=>bank();
 $('emo').onclick=()=>{sheet('<h2>인사하기</h2>',[...SAY.map((s,i)=>[s,()=>{close_();send({t:'e',e:i});mySay=s;mySayT=4}]),['닫기',close_]])};let mySay='',mySayT=0;
 $('men').onclick=menu;
-function menu(){sheet('<h2>'+esc(me.n)+'</h2><p>맞힌 문제 '+nf(me.tot)+'개 · 장난감 '+me.own.length+'개</p>',[['계속하기',close_,'y'],...(me.h&&!at?[['🏠 우리 집 찾아가기',()=>{close_();const[x,y]=lotXY(me.h.l);goal={x,y:y+35}}]]:[]),['🐱 고양이 바꾸기',cats],['🔑 내 번호표',ticket],['❓ 노는 방법',help],...(blocked.size?[['막은 사람 모두 풀기 ('+blocked.size+')',()=>{blocked.clear();store.set('block',[]);close_()}]]:[]),['🚪 마을에서 나가기',home],['내 정보 지우기',()=>sheet('<h2>정말 지울까요?</h2><p>돈, 집, 장난감이 모두 사라지고 되돌릴 수 없어요.</p>',[['그만두기',close_,'y'],['모두 지우기',()=>send({t:'del'}),'r']])]])}
+function menu(){sheet('<h2>'+esc(me.n)+'</h2><p>맞힌 문제 '+nf(me.tot)+'개 · 장난감 '+me.own.length+'개</p>',[['계속하기',close_,'y'],...(me.h&&!at?[['🏠 우리 집 찾아가기',()=>{close_();const[x,y]=lotXY(me.h.l);goal={x,y:y+35}}]]:[]),['🐱 고양이 바꾸기',cats],[D3?'🗺️ 2D로 보기':'🧊 3D로 보기',()=>{close_();setD3(!D3);if(D3)say('3D 마을을 준비하고 있어요…\n건물 안은 아직 2D예요.',3500)}],['🔑 내 번호표',ticket],['❓ 노는 방법',help],...(blocked.size?[['막은 사람 모두 풀기 ('+blocked.size+')',()=>{blocked.clear();store.set('block',[]);close_()}]]:[]),['🚪 마을에서 나가기',home],['내 정보 지우기',()=>sheet('<h2>정말 지울까요?</h2><p>돈, 집, 장난감이 모두 사라지고 되돌릴 수 없어요.</p>',[['그만두기',close_,'y'],['모두 지우기',()=>send({t:'del'}),'r']])]])}
 const ticket=()=>sheet('<h2>내 번호표</h2><p>폰을 바꿔도 이 번호로 이어서 할 수 있어요. 종이에 적어 두세요.</p><div class="code">'+code.match(/.{4}/g).join(' ')+'</div><p><b>다른 사람에게 보여 주지 마세요.</b>\n이 번호를 알면 내 돈과 집을 쓸 수 있어요.</p>');
 const day=t=>new Date(t).toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'});
 // ═════ 은행
@@ -540,13 +540,13 @@ function tray(){const I=$('items');I.innerHTML='';me.own.forEach((t,o)=>{if(edit
 function endEdit(quiet){if(!edit)return;const L=edit.L.map(z=>[z.o,Math.round(z.x),Math.round(z.y)]);edit=null;$('tray').style.display='none';$('foot').style.display=live?'flex':'none';if(!quiet)send({t:'put',L})}
 $('done').onclick=()=>{SFX.ok();endEdit()};
 // ═════ 손가락: 짧게 누르면 그곳으로, 밀면 그 방향으로
-let cam={x:0,y:0};const pt=e=>[e.clientX/S+cam.x,e.clientY/S+cam.y];
+let cam={x:0,y:0};const pt=e=>use3()?V3.pick(e.clientX,e.clientY):[e.clientX/S+cam.x,e.clientY/S+cam.y];
 const bot=()=>at===KAR?KH:at===ARC?AH:at?RH:TH;
 const roomY=()=>Math.max(0,(VH-bot())/2-20);
 const stop=()=>{goal=stick=null};
 function down(e){wake();if(!live||open_)return;const[x,y]=pt(e);if(edit){let b=null;for(const z of edit.L)if(Math.abs(x-z.x)<Math.max(26,TOYS[z.t][3]*.6)&&y<z.y+14&&y>z.y-TOYS[z.t][3]-10&&(!b||z.y>b.y))b=z;edit.d=b&&{z:b,dx:b.x-x,dy:b.y-y};return}stick={x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,on:0,t:Date.now()}}
 function moveP(e){if(edit){if(edit.d){const[x,y]=pt(e),z=edit.d.z;z.x=clamp(x+edit.d.dx,20,RW-20);z.y=Math.max(150,y+edit.d.dy)}return}if(!stick)return;stick.x=e.clientX;stick.y=e.clientY;if(Math.hypot(stick.x-stick.x0,stick.y-stick.y0)>14){stick.on=1;goal=null}}
-function up(e){if(edit){if(edit.d){const z=edit.d.z;if(z.y>RH-15){edit.L.splice(edit.L.indexOf(z),1);tray()}else z.y=Math.min(RH-40,z.y);edit.d=null}return}const s=stick;stick=null;if(!s||s.on||!live||open_)return;const[x,y]=[s.x0/S+cam.x,s.y0/S+cam.y];
+function up(e){if(edit){if(edit.d){const z=edit.d.z;if(z.y>RH-15){edit.L.splice(edit.L.indexOf(z),1);tray()}else z.y=Math.min(RH-40,z.y);edit.d=null}return}const s=stick;stick=null;if(!s||s.on||!live||open_)return;const[x,y]=pt({clientX:s.x0,clientY:s.y0});
   for(const p of P.values())if(!blocked.has(p.i)&&Math.abs(x-p.x)<26&&y<p.y+6&&y>p.y-66){person(p);return}
   if(at===ARC){const i=GAMES.findIndex((a,i)=>{const[u,v]=spot(i);return Math.abs(x-u)<RW/MC/2-4&&y>v-92&&y<v+16});if(i>=0){const[u,v]=spot(i);goal={x:u,y:v+46,s:0};return}}
   if(at&&at<=LOTS){const k=toys.findIndex(t=>Math.abs(x-t.x)<26&&y<t.y+8&&y>t.y-TOYS[t.t][3]-4);if(k>=0){play(k);return}}goal={x:clamp(x,12,(at?RW:TW)-12),y:clamp(y,at?floor_()+5:20,bot()-12),s:0}}
@@ -566,7 +566,9 @@ function step(dt){T+=dt;let dx=0,dy=0;if(live&&!open_&&!edit){let kx=0,ky=0;for(
 const txt=(s,x,y,z=15,c=INK,o='#fff',w=5,al='center')=>{g.font=z+'px Jua,"Noto Sans KR",sans-serif';g.textAlign=al;g.lineJoin='round';if(o){g.strokeStyle=o;g.lineWidth=w;g.strokeText(s,x,y)}g.fillStyle=c;g.fillText(s,x,y)};
 const box=(c,x,y,w,h,r=0,l=3)=>{g.fillStyle=c;rr(x,y,w,h,r);g.fill();if(l){g.strokeStyle=INK;g.lineWidth=l;g.stroke()}},poly=(c,...p)=>{g.fillStyle=c;g.strokeStyle=INK;g.lineWidth=3;g.lineJoin='round';g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.closePath();g.fill();g.stroke()};
 const shade=(x,y,r)=>{g.fillStyle='rgba(30,50,20,.18)';g.beginPath();g.ellipse(x,y,r,r*.32,0,0,TAU);g.fill()};
-function cat(k,x,y,f,r,n,o={}){shade(x,y,20);g.save();g.translate(x,y);kitty(k,f,r);g.restore();if(o.fx>0){g.globalAlpha=Math.min(1,o.fx);for(let i=0;i<8;i++){const a=i*TAU/8+T*2,d=20+(1.6-o.fx)*34;starP(RB[i%6],x+Math.cos(a)*d,y-32+Math.sin(a)*d,7,1)}g.globalAlpha=1}if(o.b)txt('✏️',x+26,y-58,20,INK,'');if(o.v>.01){for(let i=0;i<3;i++){g.strokeStyle=`rgba(255,122,107,${.9-i*.25})`;g.lineWidth=3;g.beginPath();g.arc(x+20,y-34,10+i*6+Math.sin(T*9)*1.5,-.7,.7);g.stroke()}}
+function cat(k,x,y,f,r,n,o={}){shade(x,y,20);g.save();g.translate(x,y);kitty(k,f,r);g.restore();tag(x,y,n,o)}
+/** 고양이 위의 이름·말풍선·효과 (2D와 3D가 같이 씀) */
+function tag(x,y,n,o){if(o.fx>0){g.globalAlpha=Math.min(1,o.fx);for(let i=0;i<8;i++){const a=i*TAU/8+T*2,d=20+(1.6-o.fx)*34;starP(RB[i%6],x+Math.cos(a)*d,y-32+Math.sin(a)*d,7,1)}g.globalAlpha=1}if(o.b)txt('✏️',x+26,y-58,20,INK,'');if(o.v>.01){for(let i=0;i<3;i++){g.strokeStyle=`rgba(255,122,107,${.9-i*.25})`;g.lineWidth=3;g.beginPath();g.arc(x+20,y-34,10+i*6+Math.sin(T*9)*1.5,-.7,.7);g.stroke()}}
   txt(n,x,y+17,14,o.me?'#b0306a':INK);if(o.s){g.font='16px Jua,"Noto Sans KR",sans-serif';const w=g.measureText(o.s).width+22;box('#fff',x-w/2,y-102,w,30,14,2.5);txt(o.s,x,y-81,16,INK,'')}}
 function tree(x,y){shade(x,y,22);box('#8a5a3c',x-6,y-28,12,28,3);g.lineWidth=3;g.strokeStyle=INK;for(const[a,b,r,c]of[[-13,-38,17,'#3f9e4a'],[13,-38,17,'#3f9e4a'],[0,-55,21,'#4fb35a']]){g.fillStyle=c;g.beginPath();g.arc(x+a,y+b,r,0,TAU);g.fill();g.stroke()}g.fillStyle='#4fb35a';ci(x,y-45,15)}
 function build_(b){const{x,y,w,h}=b;g.fillStyle='rgba(30,50,20,.18)';rr(x-w/2-8,y-8,w+16,17,9);g.fill();box(b.c,x-w/2,y-h*.62,w,h*.62,6);poly(b.r,x-w/2-14,y-h*.6,x-w/2+26,y-h,x+w/2-26,y-h,x+w/2+14,y-h*.6);for(const s of[-1,1])for(let i=0;i<(w>300?2:1);i++){const X0=x+s*(w/2-42-i*56);box('#aee4ff',X0-17,y-h*.46,34,34,5);g.lineWidth=2.5;g.beginPath();g.moveTo(X0,y-h*.46);g.lineTo(X0,y-h*.46+34);g.stroke()}box('#8a5a3c',x-25,y-62,50,62,6);g.fillStyle='#ffd84a';ci(x+15,y-30,3.5);
@@ -597,9 +599,89 @@ function karaoke(){g.fillStyle='#150b2e';g.fillRect(cam.x,cam.y,VW,VH);g.fillSty
   const n=TV.now;if(n){const s=(TV.mine()?'내 노래':n.w+'의 노래')+(TV.q.length?' · 다음 '+TV.q.length+'곡':'');txt(s,200,279,17,'#ffe25c',INK,5)}
   const D=[];for(const[x,y]of[[42,470],[358,470]])D.push([y,()=>{g.fillStyle='rgba(0,0,0,.3)';rr(x-30,y-6,60,14,7);g.fill();box('#2b2433',x-26,y-84,52,84,8);const b=n?Math.abs(Math.sin(T*7))*3:0;for(const[u,r]of[[-60,11],[-25,17]]){g.fillStyle='#8d84a8';ci(x,y+u,r+b);g.fillStyle='#17122b';ci(x,y+u,r*.55+b)}}]);D.push([330,()=>{g.strokeStyle=INK;g.lineWidth=6;g.beginPath();g.moveTo(262,362);g.lineTo(262,312);g.stroke();g.fillStyle='#d8d2e0';ci(262,306,9);g.lineWidth=2.5;g.strokeStyle=INK;g.beginPath();g.arc(262,306,9,0,TAU);g.stroke()}]);box('#8a5a3c',160,KH-16,80,16,4);
   who(D,()=>true);D.sort((a,b)=>a[0]-b[0]);for(const d of D)d[1]();if(n)for(let i=0;i<5;i++){const t=(T*.35+i/5)%1;g.globalAlpha=1-t;txt(i%2?'♪':'♫',i%2?42:358,390-t*80+Math.sin(T*3+i)*4,22,RB[i%6],INK,4);g.globalAlpha=1}if(party>0)for(let i=0;i<40;i++){const a=hash(i)*RW,b=(hash(i+50)*400+T*220)%360;g.fillStyle=RB[i%6];g.fillRect(a+Math.sin(T*5+i)*9,290+b,7,11)}}
+// ═════ 3D 마을 (1단계: 바깥 마을). 건물·집·나무·길·분수는 3D, 고양이는 2D 그림을 세운 종이 인형
+// 좌표는 2D와 같다: 2D의 x → 3D x, 2D의 y → 3D z, 높이 → 3D y. 그래서 서버·벽·가까이 단추가 그대로 맞는다
+let D3=store.get('d3',0);
+const V3=(()=>{let R=null,SC,CAM,cv3=null,ray,gp,ready=0,loading=0,bad=0,ring,drops=[],cx=null,cz=0,OUT,SHG,SHM,LOT,emptyG=[],lastW=0,lastH=0;
+  const SPR=new Map,HG=new Map,mat={},FOV=36,PIT=52*Math.PI/180;let E;
+  const M=c=>mat[c]||(mat[c]=new E.MeshLambertMaterial({color:c}));
+  const add=(m,par)=>{(par||SC).add(m);return m};
+  /** 상자 하나 (x,z는 바닥 가운데, y는 바닥 높이). o는 검은 테두리 두께 */
+  function bx(c,x,y,z,w,h,d,par,o=3){const m=add(new E.Mesh(new E.BoxGeometry(w,h,d),M(c)),par);m.position.set(x,y+h/2,z);if(o){const e=add(new E.Mesh(new E.BoxGeometry(w+o,h+o,d+o),OUT),par);e.position.copy(m.position)}return m}
+  function ball(c,x,y,z,r,par,o=2.5){const m=add(new E.Mesh(new E.SphereGeometry(r,14,10),M(c)),par);m.position.set(x,y,z);if(o){const e=add(new E.Mesh(new E.SphereGeometry(r+o,14,10),OUT),par);e.position.set(x,y,z)}return m}
+  function cyl(c,x,y,z,r,h,par,o=2.5,sz=1){const m=add(new E.Mesh(new E.CylinderGeometry(r,r,h,24),M(c)),par);m.position.set(x,y+h/2,z);m.scale.z=sz;if(o){const e=add(new E.Mesh(new E.CylinderGeometry(r+o,r+o,h+o,24),OUT),par);e.position.copy(m.position);e.scale.z=sz}return m}
+  /** 박공지붕: 앞뒤로 기울고 옆으로 w만큼 길다 */
+  function roof(c,x,y,z,w,d,h,par){const s=new E.Shape();s.moveTo(-d/2,0);s.lineTo(d/2,0);s.lineTo(0,h);s.closePath();const G=new E.ExtrudeGeometry(s,{depth:w,bevelEnabled:false});G.rotateY(Math.PI/2);G.translate(-w/2,0,0);const m=add(new E.Mesh(G,M(c)),par);m.position.set(x,y,z);const e=add(new E.Mesh(G,OUT),par);e.position.set(x,y-1.5,z);e.scale.set(1.03,1.06,1.06);return m}
+  function flat(c,x,z,w,d,y=.5){const m=add(new E.Mesh(new E.PlaneGeometry(w,d),M(c)));m.rotation.x=-Math.PI/2;m.position.set(x+w/2,y,z+d/2);return m}
+  /** 글씨 판 (건물 이름표, 빈 땅 팻말) */
+  function sign(t,z0=22){const k=document.createElement('canvas'),c=k.getContext('2d');c.font=z0*3+'px Jua,"Noto Sans KR",sans-serif';const w=Math.ceil(c.measureText(t).width/3)+34,h=z0+20;k.width=w*3;k.height=h*3;c.scale(3,3);c.fillStyle='#fffaf0';c.strokeStyle=INK;c.lineWidth=3;c.beginPath();c.roundRect?c.roundRect(1.5,1.5,w-3,h-3,11):c.rect(1.5,1.5,w-3,h-3);c.fill();c.stroke();c.font=z0+'px Jua,"Noto Sans KR",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle=INK;c.fillText(t,w/2,h/2+1);
+    const T3=new E.CanvasTexture(k);T3.colorSpace=E.SRGBColorSpace;const m=new E.Mesh(new E.PlaneGeometry(w,h),new E.MeshBasicMaterial({map:T3,transparent:true}));m.rotation.x=-.45;return m}
+  /** 큰 건물 (은행·학교·가게…) */
+  function building(b){const{x,y,w,h}=b,d=h*.62,wh=h*.62,G=new E.Group;add(G);
+    bx(b.c,x,0,y-d/2,w,wh,d,G);roof(b.r,x,wh,y-d/2,w+28,d+26,h*.4,G);
+    for(const s of[-1,1])for(let i=0;i<(w>300?2:1);i++){const X0=x+s*(w/2-42-i*56);bx('#aee4ff',X0,h*.46-34,y+1,34,34,3,G,2);bx(INK,X0,h*.46-34,y+2.6,2.5,34,1,G,0)}
+    bx('#8a5a3c',x,0,y+1,50,62,4,G,2.5);ball('#ffd84a',x+15,32,y+4,3.5,G,0);
+    const s=sign(b.e+' '+b.t);s.position.set(x,wh+12,y+14);G.add(s)}
+  function tree(x,y){const G=new E.Group;cyl('#8a5a3c',x,0,y,6,30,G,2);for(const[a,b,r,c,z]of[[-13,38,17,'#3f9e4a',4],[13,38,17,'#3f9e4a',-4],[0,55,21,'#4fb35a',0],[0,40,16,'#4fb35a',12]])ball(c,x+a,b,y+z,r,G);add(G)}
+  /** 집 한 채: 지붕 색마다 한 번 만들고 복사해 쓴다 */
+  const HT={};function houseT(c){if(HT[c])return HT[c];const G=new E.Group;bx('#fff3dc',0,0,-32,112,58,64,G);roof(c,0,58,-32,140,84,46,G);bx('#aee4ff',-31,22,1,25,24,3,G,2);bx('#aee4ff',31,22,1,25,24,3,G,2);bx('#9a6440',0,0,1,26,40,3,G,2);ball('#ffd84a',7,19,3.5,2.6,G,0);return HT[c]=G}
+  function houses(){for(let l=0;l<LOTS;l++){const h=HS.get(l),o=HG.get(l),c=h?ROOF[h[3]]||ROOF[0]:'';if(o&&o.c!==c){SC.remove(o.g);HG.delete(l)}if(h&&(!o||o.c!==c)){const[x,y]=lotXY(l),g3=houseT(c).clone();g3.position.set(x,0,y);SC.add(g3);HG.set(l,{g:g3,c})}emptyG[l].visible=!h}}
+  function init(){E=window.THREE;cv3=document.createElement('canvas');cv3.id='c3';cv3.style.cssText='position:fixed;inset:0;width:100%;height:100%;display:none;pointer-events:none';cv.before(cv3);
+    try{R=new E.WebGLRenderer({canvas:cv3,antialias:true,powerPreference:'low-power'})}catch(e){R=null}
+    if(!R||!R.getContext()){bad=1;cv3.remove();return false}
+    R.setPixelRatio(Math.min(devicePixelRatio||1,1.5));SC=new E.Scene();SC.background=new E.Color('#a8e0ff');SC.fog=new E.Fog('#a8e0ff',1500,3200);CAM=new E.PerspectiveCamera(FOV,1,20,5000);
+    SC.add(new E.HemisphereLight('#ffffff','#6fae4f',2.1));const sun=new E.DirectionalLight('#fff4dd',1.6);sun.position.set(-.5,1,.7);SC.add(sun);
+    OUT=new E.MeshBasicMaterial({color:INK,side:E.BackSide});SHG=new E.CircleGeometry(20,20);SHM=new E.MeshBasicMaterial({color:'#1e3214',transparent:true,opacity:.2,depthWrite:false});
+    flat('#9ddb74',-1500,-1500,TW+3000,TH+3000,0);
+    // 꽃 (2D와 같은 자리)
+    const F=[];for(let a=0;a<=TW/80;a++)for(let b=0;b<=TH/80;b++){const n=a*31+b*57;if(hash(n+3)>.8)F.push([a*80+hash(n)*70,b*80+hash(n+9)*70])}
+    const fl=new E.InstancedMesh(new E.SphereGeometry(3.4,8,6),M('#ffffff'),F.length),fc=new E.InstancedMesh(new E.SphereGeometry(1.8,6,4),M('#ffd84a'),F.length),O=new E.Object3D;F.forEach(([x,y],i)=>{O.position.set(x,3,y);O.updateMatrix();fl.setMatrixAt(i,O.matrix);O.position.y=5.5;O.updateMatrix();fc.setMatrixAt(i,O.matrix)});SC.add(fl,fc);
+    // 길과 광장
+    const RD='#f0dcae';flat(RD,0,312,TW,66);flat(RD,684,300,72,420);flat(RD,234,598,72,100);flat(RD,1134,598,72,100);for(let r=0;r<10;r++)flat(RD,0,760+r*230+158,TW,58);flat(RD,0,690,TW,48);for(const x of[0,360,720,1080,1440])flat(RD,x-13,690,26,2340,.6);
+    const pz=add(new E.Mesh(new E.CircleGeometry(1,48),M(RD)));pz.rotation.x=-Math.PI/2;pz.scale.set(190,92,1);pz.position.set(720,.8,590);
+    // 분수
+    cyl('#d8d2e0',720,0,592,58,16,null,3,.5);const wa=add(new E.Mesh(new E.CylinderGeometry(48,48,2,24),M('#6fc8f5')));wa.position.set(720,15,592);wa.scale.z=.5;cyl('#d8d2e0',720,0,592,8,46,null,2.5);ball('#d8d2e0',720,48,592,11,null,2.5);
+    for(let i=0;i<9;i++)drops.push(ball('#bfeaff',720,40,592,3.4,null,0));
+    for(const b of BD)building(b);for(const[x,y]of TREES)tree(x,y);
+    // 빈 땅 (팻말은 하나 만들어 복사)
+    const lm=new E.MeshLambertMaterial({color:'#c9a36b',transparent:true,opacity:.55}),sg=sign('빈 땅',15);LOT=new E.Group;const pl=new E.Mesh(new E.PlaneGeometry(120,78),lm);pl.rotation.x=-Math.PI/2;pl.position.set(0,.9,-39);LOT.add(pl);bx('#8a5a3c',0,0,-30,6,26,6,LOT,2);sg.position.set(0,34,-28);LOT.add(sg);
+    for(let l=0;l<LOTS;l++){const[x,y]=lotXY(l),e=LOT.clone();e.position.set(x,0,y);SC.add(e);emptyG.push(e)}
+    ring=add(new E.Mesh(new E.RingGeometry(10,14,32),new E.MeshBasicMaterial({color:'#ffffff'})));ring.rotation.x=-Math.PI/2;
+    V=new E.Vector3();V2=new E.Vector2();ray=new E.Raycaster();gp=new E.Plane(new E.Vector3(0,1,0),0);ready=1;return true}
+  /** 고양이 종이 인형: 모습이 바뀔 때만 다시 그린다 */
+  function put(id,k,x,y,f,r){let s=SPR.get(id);if(!s){const c=document.createElement('canvas');c.width=224;c.height=208;const t=new E.CanvasTexture(c);t.colorSpace=E.SRGBColorSpace;const m=new E.Sprite(new E.SpriteMaterial({map:t,alphaTest:.1}));m.center.set(.5,18/208);m.scale.set(112,104,1);const sh=new E.Mesh(SHG,SHM);sh.rotation.x=-Math.PI/2;sh.scale.y=.6;SC.add(m,sh);s={c,t,m,sh,key:''};SPR.set(id,s)}
+    s.used=1;const key=k+'|'+f+'|'+(r?Math.round(r*4):0);if(key!==s.key){s.key=key;const c=s.c.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,224,208);c.setTransform(2,0,0,2,112,190);const o=g;g=c;try{kitty(k,f,r)}finally{g=o}s.t.needsUpdate=true}s.m.position.set(x,0,y);s.sh.position.set(x,1,y)}
+  const v=()=>new E.Vector3();let V,V2;
+  const scr=(x,h,y)=>{V.set(x,h,y).project(CAM);return[(V.x+1)/2*W,(1-V.y)/2*H,V.z]};
+  /** 2D 글씨(이름·말풍선)를 3D 자리 위에 그린다 */
+  function over(x,y,h,fn){const a=scr(x,h,y);if(a[2]>1||a[0]<-80||a[0]>W+80||a[1]<-150||a[1]>H+80)return;const b=scr(x+50,h,y),k=Math.max(.35,(b[0]-a[0])/50);g.setTransform(dpr*k,0,0,dpr*k,a[0]*dpr,a[1]*dpr);fn()}
+  function size3(){if(W!==lastW||H!==lastH){lastW=W;lastH=H;R.setSize(W,H,false);CAM.aspect=W/H;CAM.updateProjectionMatrix()}}
+  function camUp(dt){const t=Math.tan(FOV*Math.PI/360),d=clamp(Math.max(VW*1.05/(2*t*CAM.aspect),VH*.62/(2*t)),520,1700);let tx=X,tz=Y-20;if(TW>VW)tx=clamp(tx,VW*.45,TW-VW*.45);if(cx===null){cx=tx;cz=tz}const k=Math.min(1,dt*7);cx+=(tx-cx)*k;cz+=(tz-cz)*k;CAM.position.set(cx,d*Math.sin(PIT),cz+d*Math.cos(PIT));CAM.lookAt(cx,0,cz)}
+  function draw(dt){size3();camUp(dt);houses();for(const s of SPR.values())s.used=0;
+    const L=[],vis=(x,y)=>Math.abs(x-cx)<VW+300&&y>cz-1300&&y<cz+700;
+    for(const p of P.values())if(!blocked.has(p.i)&&vis(p.x,p.y)){put(p.i,p.k,p.x,p.y,p.f,p.r);L.push([p.x,p.y,p.n,{b:p.b,v:p.v,fx:p.fx,s:p.sayT>0?p.say:''}])}
+    put('me',kat,X,Y,F,run);L.push([X,Y,me.n,{me:1,v:VC.lv,fx,s:mySayT>0?mySay:''}]);
+    for(const[id,s]of SPR){s.m.visible=s.sh.visible=!!s.used;if(!s.used&&SPR.size>60){SC.remove(s.m,s.sh);s.t.dispose();s.m.material.dispose();SPR.delete(id)}}
+    ring.visible=!!goal;if(goal){ring.position.set(goal.x,2,goal.y);const k=1+Math.sin(T*8)*.15;ring.scale.set(k,k,k)}
+    drops.forEach((d,i)=>{const t=(T*.8+i/9)%1,a=i*2.4;d.position.set(720+Math.cos(a)*40*t,50+Math.sin(t*Math.PI)*26-t*40,592+Math.sin(a)*20*t)});
+    R.render(SC,CAM);
+    // 이름표: 집 주인, 고양이 이름·말풍선
+    for(const[l,o]of HG){const h=HS.get(l);if(!h)continue;const[x,y]=lotXY(l);if(!vis(x,y))continue;over(x,y-32,112,()=>{txt(h[2]+(h[1]===me.i?' (나)':''),0,0,15,h[1]===me.i?'#b0306a':INK);if(h[4])starP('#ffd23b',0,-26,15,1)})}
+    L.sort((a,b)=>a[1]-b[1]);for(const[x,y,n,o]of L)over(x,y,0,()=>tag(0,0,n,o));g.setTransform(dpr,0,0,dpr,0,0)}
+  return{
+    /** 3D로 그릴 수 있으면 true. 처음이면 3D 도구를 불러온다 */
+    on(){if(ready)return true;if(bad||loading)return false;if(window.THREE){if(!init()){say('이 폰은 3D를 그릴 수 없어요.\n2D로 볼게요.',4000);setD3(0)}return ready}loading=1;const s=document.createElement('script');s.src='three3d.js';s.onload=()=>{loading=0};s.onerror=()=>{loading=0;bad=1;say('3D를 불러오지 못했어요.',3000);setD3(0)};document.head.append(s);return false},
+    ok:()=>!!ready,
+    show(v){if(cv3)cv3.style.display=v?'block':'none';if(!v)cx=null},
+    draw(dt){if(!V){V=v();V2=new E.Vector2()}draw(dt)},
+    /** 화면을 누른 곳 → 땅 위 자리 */
+    pick(sx,sy){V2.set(sx/W*2-1,-(sy/H)*2+1,.5);ray.setFromCamera(V2,CAM);const p=ray.ray.intersectPlane(gp,v());return p?[p.x,p.z]:[X,Y]}}})();
+function setD3(v){D3=v?1:0;store.set('d3',D3);if(!D3)V3.show(0)}
+const use3=()=>!at&&D3&&V3.ok();
+
 let last=0,label='';function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000||0);last=t;if(!live){T+=dt;return}step(dt);
   cam=at?{x:Math.min(0,(RW-VW)/2),y:edit?RH+110-VH>0?Math.min(0,-30):-roomY():-roomY()}:{x:VW>=TW?(TW-VW)/2:clamp(X-VW/2,0,TW-VW),y:clamp(Y-VH*.55,0,Math.max(0,TH-VH))};if(at===KAR){cam.y=VH>=KH+150?-Math.min(roomY(),70):KH+100-VH;TV.lay()}else if(at&&VH<bot()+120)cam.y=edit?clamp(RH+175-VH,-60,400):clamp(Y-VH*.6,-60,Math.max(-60,bot()+100-VH));
-  g=g0;g.setTransform(dpr*S,0,0,dpr*S,-cam.x*dpr*S,-cam.y*dpr*S);(at===KAR?karaoke:at===ARC?arcade:at?room:town)();if(stick&&stick.on){g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='rgba(255,255,255,.35)';ci(stick.x0,stick.y0,46);g.fillStyle='rgba(255,255,255,.8)';const a=stick.x-stick.x0,b=stick.y-stick.y0,d=Math.max(1,Math.hypot(a,b)/46);ci(stick.x0+a/d,stick.y0+b/d,20)}
+  g=g0;if(!at&&D3&&V3.on()){V3.show(1);g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);V3.draw(dt)}else{V3.show(0);g.setTransform(dpr*S,0,0,dpr*S,-cam.x*dpr*S,-cam.y*dpr*S);(at===KAR?karaoke:at===ARC?arcade:at?room:town)()}if(stick&&stick.on){g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='rgba(255,255,255,.35)';ci(stick.x0,stick.y0,46);g.fillStyle='rgba(255,255,255,.8)';const a=stick.x-stick.x0,b=stick.y-stick.y0,d=Math.max(1,Math.hypot(a,b)/46);ci(stick.x0+a/d,stick.y0+b/d,20)}
   const n=open_||edit?null:near(),s=n?n.t:'';if(s!==label){label=s;$('act').textContent=s;$('act').style.visibility=s?'visible':'hidden'}}
 /** ⏸ 단추: 내 노래면 멈추기·이어 부르기·그만하기, 남의 노래면 내 폰 소리만 끄기 */
 $('kp').onclick=()=>{wake();SFX.ui();const n=TV.now;if(!n)return;const me_=TV.own();sheet(`<h2>${n.p?'⏸ 멈춰 있어요':'🎵 노래 나오는 중'}</h2><p>${esc(n.n)}</p>`,[...(me_?[[n.p?'▶ 이어 부르기':'⏸ 잠깐 멈추기',()=>{close_();send({t:'kpause',id:n.id,p:n.p?0:1})},'y'],['⏹ 이 노래 그만하기'+(TV.q.length?'<small>다음 노래로 넘어가요</small>':''),()=>{close_();send({t:'kskip',id:n.id})},'r']]:[]),[TV.mute?'🔈 내 폰 노래 소리 켜기':'🔇 내 폰에서만 노래 소리 끄기',()=>{close_();TV.setMute(!TV.mute)}],['닫기',close_]])};
