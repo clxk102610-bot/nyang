@@ -705,7 +705,7 @@ const S3=(()=>{let E,R=null,SC,CAM,cv3,ok=0,bad=0,P3=[],PW=null,blocks=[],MATS={
   function init(){E=window.THREE;cv3=document.createElement('canvas');cv3.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none';cv.before(cv3);cv.style.background='transparent';
     try{R=new E.WebGLRenderer({canvas:cv3,antialias:true})}catch(e){R=null}if(!R||!R.getContext()){bad=1;cv3.remove();return false}
     R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.toneMapping=E.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
-    SC=new E.Scene();skyC=document.createElement('canvas');skyC.width=4;skyC.height=128;skyT=new E.CanvasTexture(skyC);skyT.colorSpace=E.SRGBColorSpace;SC.background=skyT;SC.fog=new E.Fog('#e2f6ff',900,2600);
+    SC=new E.Scene();skyC=document.createElement('canvas');skyC.width=4;skyC.height=128;skyT=new E.CanvasTexture(skyC);skyT.colorSpace=E.SRGBColorSpace;SC.background=skyT;SC.fog=new E.Fog("#e2f6ff",1300,3200);
     CAM=new E.PerspectiveCamera(34,1,10,6000);SC.add(new E.HemisphereLight('#ffffff','#8090b0',1.6));const sun=new E.DirectionalLight('#fff3dd',2.2);sun.position.set(300,600,120);SC.add(sun);SC.userData.sun=sun;
     GEO=new E.BoxGeometry(U-2,16,U-2);EDGE=new E.LineBasicMaterial({color:INK});const eg=new E.EdgesGeometry(GEO);
     const TG=new E.BoxGeometry(U-6,4,U-6);for(let k=0;k<48;k++){const b=new E.Mesh(GEO,mat('#e0942f'));b.add(new E.LineSegments(eg,EDGE));const tp=new E.Mesh(TG,mat('#ffd260',1));tp.position.y=7;b.add(tp);b.userData.tp=tp;SC.add(b);blocks.push(b)}
@@ -730,7 +730,7 @@ const S3=(()=>{let E,R=null,SC,CAM,cv3,ok=0,bad=0,P3=[],PW=null,blocks=[],MATS={
     const s=w.S[w.i];let hop=0,a=pos(w.i);if(an&&an.t<1){an.t=Math.min(1,an.t+dt/.1);const k=1-(1-an.t)**2,b=pos(Math.max(0,w.i-1));a=[b[0]+(a[0]-b[0])*k,b[1]+(a[1]-b[1])*k,b[2]+(a[2]-b[2])*k];hop=Math.sin(an.t*Math.PI)*12}
     // 카메라: 오른쪽 위에서 비스듬히, 고양이를 화면 아래쪽에
     const foot=st==='home'?.5:.62;if(!cam)cam=[...a];const kk=1-Math.exp(-dt*9);for(let j=0;j<3;j++)cam[j]+=(a[j]-cam[j])*kk;if(shake>0)shake=Math.max(0,shake-dt*3);const sh=calm?0:shake*Math.sin(T*70)*6;
-    const D=Math.max(560,520/Math.min(1,W/H*1.9));CAM.position.set(cam[0]+D*.62+sh,cam[1]+D*.78,cam[2]+D*.62-sh);CAM.lookAt(cam[0]-70,cam[1]+(st==='home'?40:85),cam[2]-70);
+    const D=Math.max(780,730/Math.min(1,W/H*1.9));CAM.position.set(cam[0]+D*.62+sh,cam[1]+D*.78,cam[2]+D*.62-sh);CAM.lookAt(cam[0]-70,cam[1]+(st==='home'?40:85),cam[2]-70);
     SC.userData.sun.position.set(cam[0]+300,cam[1]+600,cam[2]+120);SC.userData.sun.target.position.set(cam[0],cam[1],cam[2]);SC.userData.sun.target.updateMatrixWorld();
     // 하늘: 구역이 바뀌면 천천히 섞는다
     if(zc===null)zc=zone;if(zt<1)zt=Math.min(1,zt+dt/.9);sky(zone,zt<1?zt:1);if(zt>=1)zc=zone;scenery();for(const o of props){const u=o.userData;o.position.y=u.y0+Math.sin(T*u.sp+u.ph)*8;o.rotation.y+=dt*u.sp*.2}
