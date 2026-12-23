@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="webver" content="4">
+<title>장기 묘수풀이</title>
+<style>html,body{margin:0;height:100%;background:#2b2433;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}canvas{display:block}</style>
+</head><body><script>window.MENU_BTN=1</script><canvas id="c"></canvas>
+<script id="eng">
+const R=Math.random;
+const PASS=1<<16,fr=m=>m&255,to=m=>m>>8&255,OD=[1,-1,16,-16],on_=t=>t>=0&&t<160&&(t&15)<9,SIDE=s=>s>0?'초':'한';
+const PD=Array.from({length:160},()=>[]);for(const r of[1,8]){const c=r*16+4;for(const d of[15,17,-15,-17]){PD[c].push(d);PD[c+d].push(-d)}}
+const inP=t=>{const c=t&15,r=t>>4;return c>2&&c<6&&(r<3||r>6)};
+const FN=['마상상마','상마마상','상마상마','마상마상'];// 놓는 순서: 자기 쪽에서 본 왼쪽부터
+function start_(f){const b=new Int8Array(160);for(const s of[1,-1]){const w=FN[f[s>0?0:1]]||FN[0],k=[...w].map(c=>c==='마'?4:3),L=[6,k[0],k[1],2,0,2,k[2],k[3],6],at=(r,c,v)=>b[s>0?r*16+c:(9-r)*16+8-c]=v*s;L.forEach((v,c)=>at(0,c,v));at(1,4,7);at(2,1,5);at(2,7,5);for(let c=0;c<9;c+=2)at(3,c,1)}return{b,s:1,k:[20,132]}}
+function pseudo(p,cap){const b=p.b,s=p.s,o=[],ad=(f,t)=>{if(on_(t)&&(cap?b[t]*s<0:b[t]*s<=0))o.push(f|t<<8)};
+  for(let f=0;f<160;f++){if((f&15)>8){f+=6;continue}const v=b[f]*s;if(v<=0)continue;
+    if(v===1){ad(f,f+16*s);ad(f,f+1);ad(f,f-1);for(const d of PD[f])if(d*s>0)ad(f,f+d)}
+    else if(v===2||v===7){for(const d of OD)if(on_(f+d)&&inP(f+d))ad(f,f+d);for(const d of PD[f])ad(f,f+d)}
+    else if(v===6){for(const d of OD)for(let t=f+d;on_(t);t+=d){ad(f,t);if(b[t])break}for(const d of PD[f]){ad(f,f+d);if(!b[f+d]&&PD[f+d].includes(d))ad(f,f+2*d)}}
+    else if(v===5){const ok=t=>{const x=b[t];if(x!==5&&x!==-5)ad(f,t)};for(const d of OD){let t=f+d;while(on_(t)&&!b[t])t+=d;if(!on_(t)||Math.abs(b[t])===5)continue;for(t+=d;on_(t);t+=d){ok(t);if(b[t])break}}if(PD[f].length===1){const d=PD[f][0],m=b[f+d];if(m&&Math.abs(m)!==5)ok(f+2*d)}}
+    else for(const d of OD){const l=f+d;if(!on_(l)||b[l])continue;for(const e of d===1||d===-1?[d+16,d-16]:[d+1,d-1]){if(v===4)ad(f,l+e);else if(on_(l+e)&&!b[l+e])ad(f,l+2*e)}}}return o}
+/** k 칸의 왕을 e 편이 노리나 */
+function hitBy(p,k,e){const b=p.b;for(const d of OD){let t=k+d,n=1;while(on_(t)&&!b[t]){t+=d;n++}if(!on_(t))continue;const v=b[t]*e;if(v===6||v===1&&n===1&&d!==16*e)return true;if(v===5||v===-5)continue;t+=d;while(on_(t)&&!b[t])t+=d;if(on_(t)&&b[t]===5*e)return true}
+  for(const d of PD[k]){const v=b[k+d]*e;if(v===6||v===1&&d*e<0)return true;if(PD[k+d].includes(d)){const w=b[k+2*d]*e;if(!v&&w===6||v&&v!==5&&v!==-5&&w===5)return true}}
+  for(const e2 of[15,17,-15,-17]){const l=k-e2;if(!on_(l)||b[l])continue;const h=e2>0?16:-16,w=e2===17||e2===-15?1:-1;for(const d of[h,w]){if(on_(l-d)&&b[l-d]===4*e)return true;if(on_(l-e2)&&!b[l-e2]&&on_(l-e2-d)&&b[l-e2-d]===3*e)return true}}return false}
+const inCheck=(p,s=p.s)=>hitBy(p,p.k[s>0?0:1],-s);
+function make(p,m){const s=p.s;p.s=-s;if(m===PASS)return{m,v:0,x:0};const b=p.b,f=fr(m),t=to(m),u={m,v:b[f],x:b[t]};b[t]=u.v;b[f]=0;if(u.v===7*s)p.k[s>0?0:1]=t;return u}
+function back(p,u){const s=p.s=-p.s;if(u.m===PASS)return;const f=fr(u.m);p.b[f]=u.v;p.b[to(u.m)]=u.x;if(u.v===7*s)p.k[s>0?0:1]=f}
+const legal=p=>{const L=pseudo(p).filter(m=>{const u=make(p,m),ok=!inCheck(p,-p.s);back(p,u);return ok});if(!inCheck(p))L.push(PASS);return L};
+const keyOf=p=>p.b.join('')+p.s;
+/** 빅장: 두 왕이 사이에 아무것도 없이 마주 봄 */
+const face=p=>{let[a,c]=p.k;if((a&15)!==(c&15))return false;for(a+=16;a<c;a+=16)if(p.b[a])return false;return true};
+/** 같은 모습을 세 번째 만드는 수는 못 둠(동일수 반복 금지). 그것밖에 없으면 둘 수 있음 */
+const noRep=(p,L,seen)=>{const o=L.filter(m=>{if(m===PASS||(seen.get(keyOf(p))||0)<1)return true;const u=make(p,m),n=seen.get(keyOf(p))||0;back(p,u);return n<2});return o.length?o:L};
+const PT=[0,2,3,3,5,7,13,0];const points=(p,s)=>{let n=s<0?1.5:0;for(const v of p.b)if(v*s>0)n+=PT[v*s];return n};
+// ───── 컴퓨터. 하 중 상
+const VAL=[0,200,300,320,500,700,1300,0];
+function score(p){let v=0;const b=p.b;for(let i=0;i<160;i++){if((i&15)>8){i+=6;continue}const q=b[i];if(!q)continue;const s=q>0?1:-1,a=q*s,r=s>0?i>>4:9-(i>>4),c=4-Math.abs((i&15)-4);let x=VAL[a];
+    if(a===1)x+=c*5+(r>3?(r<8?(r-3)*7:-40):0);else if(a===4)x+=c*7+(r>1?14:0)+(r>4?8:0);else if(a===3)x+=c*5+(r>1?12:0);else if(a===6)x+=c*2+(r>0?10:0)+(r>5?14:0);else if(a===5)x+=c*6+(r<3?8:0);else if(a===2)x+=c*4-r*3;else x+=r===0?16:r===1?4:-14;v+=x*s}return v*p.s}
+let stopAt=0,nodes=0;class Out extends Error{}
+const tickN=()=>{if((++nodes&511)===0&&performance.now()>stopAt)throw new Out};
+/* 한 번 본 판은 표(TT)에 기억, 좋았던 조용한 수(킬러·히스토리)를 먼저 봄 */
+const ZK=Array.from({length:160*15},()=>[R()*2147483648|0,R()*4194304|0]),hz=p=>{let a=p.s>0?0:1234567,b=0;for(let i=0;i<160;i++)if(p.b[i]){const z=ZK[i*15+p.b[i]+7];a^=z[0];b^=z[1]}return[a,b]};
+let TT=new Map,KL=[],HI=new Map;const tkey=p=>{const[a,b]=hz(p);return a+b*2147483648};
+const order=(p,L,first,ply)=>{const b=p.b,k=ply!=null&&KL[ply]||[];return L.map(m=>{const x=b[to(m)];return[m===first?1e7:x?1e6+VAL[Math.abs(x)]*10-VAL[Math.abs(b[fr(m)])]/10:m===k[0]?9e5:m===k[1]?8e5:HI.get(m)||0,m]}).sort((a,b)=>b[0]-a[0])};
+function quiet(p,a,b,d){tickN();const s=score(p);if(s>=b)return b;if(s>a)a=s;if(d<=0)return a;for(const[,m]of order(p,pseudo(p,1))){const u=make(p,m);let v;try{if(inCheck(p,-p.s))continue;v=-quiet(p,-b,-a,d-1)}finally{back(p,u)}if(v>=b)return b;if(v>a)a=v}return a}
+function search(p,d,a,b,ply){tickN();const ck=inCheck(p);if(ck&&ply<12)d++;if(d<=0)return quiet(p,a,b,5);
+  const key=tkey(p),e=TT.get(key);if(e&&e.d>=d&&ply>0){if(e.f===0||e.f===1&&e.v>=b||e.f===2&&e.v<=a)return e.v}
+  const a0=a;let n=0,best=-1e6,bm=0;for(const[,m]of order(p,pseudo(p),e&&e.m,ply)){const u=make(p,m);let v;try{if(inCheck(p,-p.s))continue;n++;
+      if(n===1)v=-search(p,d-1,-b,-a,ply+1);else{v=-search(p,d-1,-a-1,-a,ply+1);if(v>a&&v<b)v=-search(p,d-1,-b,-a,ply+1)}}finally{back(p,u)}
+    if(v>best){best=v;bm=m}if(v>a)a=v;if(a>=b){if(!u.x){const k=KL[ply]||(KL[ply]=[0,0]);if(k[0]!==m){k[1]=k[0];k[0]=m}HI.set(m,(HI.get(m)||0)+d*d)}break}}
+  if(!n)return ck?-30000+ply:score(p);if(TT.size>300000)TT.clear();TT.set(key,{d,v:best,f:best>=b?1:best<=a0?2:0,m:bm});return best}
+
+// ───── 묘수 찾기: 좋은 수 3개와 이어지는 수, 이길 확률
+const LVT=[400,1500,4000,10000],LVD=[2,4,64,64];
+function line(p,m,n){const o=[],us=[make(p,m)];const seen=new Set([tkey(p)]);for(let i=0;i<n;i++){const e=TT.get(tkey(p));if(!e||!e.m)break;if(!legal(p).includes(e.m))break;o.push(e.m);us.push(make(p,e.m));const k=tkey(p);if(seen.has(k))break;seen.add(k)}while(us.length)back(p,us.pop());return o}
+function analyze(p,lv,post){const L=legal(p).filter(m=>m!==PASS);if(!L.length){post({done:1,none:1,check:inCheck(p)});return}
+  TT=new Map;KL=[];HI=new Map;nodes=0;const t0=performance.now();stopAt=t0+LVT[lv];let list=order(p,L).map(a=>a[1]),last=null;
+  for(let d=1;d<=LVD[lv];d++){const res=[];let ok=true;
+    try{for(const m of list){const ex=res.filter(r=>r.x).map(r=>r.v).sort((a,b)=>b-a),a3=ex.length>=3?ex[2]:-1e6,u=make(p,m);let v;try{v=-search(p,d-1,-1e6,-a3,1)}finally{back(p,u)}res.push({m,v,x:a3===-1e6||v>a3})}}
+    catch(e){if(!(e instanceof Out))throw e;ok=false}
+    if(!ok&&last)break;res.sort((a,b)=>(b.x-a.x)||(b.v-a.v));list=res.map(r=>r.m).concat(list.filter(m=>!res.some(r=>r.m===m)));
+    last={d,n:L.length,top:res.slice(0,3).map(r=>({m:r.m,v:r.v,line:line(p,r.m,8)}))};post(Object.assign({ms:performance.now()-t0,nodes},last));
+    if(!ok||res[0].v>29000||L.length===1&&d>=3)break}
+  post(Object.assign({done:1,ms:performance.now()-t0,nodes},last))}
+const winP=v=>v>29000?100:v<-29000?0:Math.max(1,Math.min(99,Math.round(100/(1+Math.exp(-v/450)))));
+const kingsOf=b=>{const k=[-1,-1];for(let i=0;i<160;i++){if(b[i]===7)k[0]=i;else if(b[i]===-7)k[1]=i}return k};
+if(typeof document==='undefined'&&typeof onmessage!=='undefined'){onmessage=e=>{const o=e.data,b=Int8Array.from(o.b);analyze({b,s:o.s,k:kingsOf(b)},o.lv,r=>postMessage(r))}}
+
+</script>
+<script>
+(()=>{
+// ───── 기본
+const cv=document.getElementById('c'),g=cv.getContext('2d'),ENG=document.getElementById('eng').textContent;
+const TAU=Math.PI*2,INK='#3b2a1c',FONT='MyoFont,"Noto Sans CJK KR","Noto Sans KR",sans-serif',GR='#12805a',RD='#d42f3c',COL=['#ff2d6f','#1f7cf0','#f39a00'];
+let VW=360,VH=780,dpr=1,need=1,now=0;
+const SIDE=s=>s>0?'초':'한',NM=['','졸','사','상','마','포','차','궁'],NMs=(v)=>v===1?'졸':v===-1?'병':NM[Math.abs(v)],MAX=[0,5,2,2,2,2,2,1];
+const HJ=v=>['',v>0?'卒':'兵','士','象','馬','包','車',v>0?'楚':'漢'][Math.abs(v)],HG=v=>['',v>0?'졸':'병','사','상','마','포','차',v>0?'초':'한'][Math.abs(v)];
+const jo=(w,a,b)=>{const c=w.charCodeAt(w.length-1)-0xAC00;return w+(c>=0&&c<11172&&c%28?a:b)},eun=w=>jo(w,'은','는'),ig=w=>jo(w,'이','가');
+const LV=['하','중','상','최상'],LVS=['0.4초','1.5초','4초','10초'];
+function size(){dpr=window.devicePixelRatio||1;VW=window.innerWidth;VH=window.innerHeight;cv.width=Math.round(VW*dpr);cv.height=Math.round(VH*dpr);cv.style.width=VW+'px';cv.style.height=VH+'px';need=1}
+addEventListener('resize',size);size();
+
+// ───── 판 상태. st.b 판(160칸), st.s 둘 차례(1 초, -1 한), st.last 마지막 수
+const store={get(k,d){try{const v=localStorage.getItem('myosu.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('myosu.'+k,JSON.stringify(v))}catch(e){}}};
+const C0=store.get('cur',null),FS=store.get('fn',[0,0]);
+let st=C0&&C0.b&&C0.b.length===160?{b:Int8Array.from(C0.b),s:C0.s===-1?-1:1,last:0}:{b:start_([0,0]).b,s:1,last:0};
+let H=[snap()],hi=0,mode=store.get('mode','edit'),tool=0,sel=-1,flipV=!!store.get('flip',0),han=store.get('han',1),lv=Math.max(0,Math.min(3,store.get('lv',1)));
+let ana=null,toastT='',toastU=0,sheet=null,page=0,UI=[];
+function snap(){return{b:Array.from(st.b),s:st.s,last:st.last}}
+function keep(){store.set('cur',{b:Array.from(st.b),s:st.s});store.set('mode',mode);store.set('flip',flipV?1:0);store.set('han',han);store.set('lv',lv)}
+function changed(){H=H.slice(0,hi+1);H.push(snap());if(H.length>300)H.shift();hi=H.length-1;stopAna();ana=null;sel=-1;keep();need=1}
+function restore(o){st={b:Int8Array.from(o.b),s:o.s,last:o.last||0};stopAna();ana=null;sel=-1;keep();need=1}
+const P=()=>({b:st.b,s:st.s,k:kingsOf(st.b)});
+function say(t){toastT=t;toastU=now+2600;need=1}
+
+// ───── 배치 규칙
+function placeOk(v,s,ign){const a=Math.abs(v),r=s>>4;
+  if((a===7||a===2)&&!(inP(s)&&(v>0?r<3:r>6)))return eun(a===7?'궁':'사')+' 자기 궁 안에만 놓을 수 있어요';
+  if(a===1&&!(v>0?r>=3:r<=6))return eun(NMs(v))+' 뒤로 못 가서 처음 줄보다 뒤에는 못 놓아요';
+  let n=0;for(let i=0;i<160;i++)if(i!==ign&&i!==s&&st.b[i]===v)n++;if(n>=MAX[a])return SIDE(v)+' '+eun(NMs(v))+' '+MAX[a]+'개까지예요';return''}
+function valid(){const k=kingsOf(st.b);if(k[0]<0)return'초 궁이 없어요. 궁을 놓아 주세요';if(k[1]<0)return'한 궁이 없어요. 궁을 놓아 주세요';
+  if(inCheck(P(),-st.s))return ig(SIDE(-st.s))+' 장군을 받고 있는데 '+SIDE(st.s)+' 차례예요. 차례를 바꿔 주세요';return''}
+
+// ───── 묘수 찾기. 일꾼(Worker)이 따로 생각해서 화면이 멈추지 않는다
+let W=null,wOK=typeof Worker!=='undefined';
+let job=0;
+function runEng(msg,cb){const id=++job,f=r=>{if(id===job)cb(r)};if(wOK){try{if(!W)W=new Worker(URL.createObjectURL(new Blob([ENG],{type:'text/javascript'})));W.onerror=()=>{wOK=false;W=null;runSync(msg,f,id)};W.onmessage=e=>f(e.data);W.postMessage(msg);return}catch(x){wOK=false;W=null}}runSync(msg,f,id)}
+function runSync(msg,f,id){setTimeout(()=>{if(id!==job)return;const b=Int8Array.from(msg.b);analyze({b,s:msg.s,k:kingsOf(b)},msg.lv,f)},80)}
+function killEng(){job++;if(W){W.terminate();W=null}}
+function startAna(){const e=valid();if(e){say(e);return}if(auto&&auto.on&&!auto.wait){say('컴퓨터 차례예요');return}stopAna();ana={busy:1,lv,res:null,pick:-1,t0:now,s:st.s};need=1;runEng({b:Array.from(st.b),s:st.s,lv},got)}
+function stopAna(){if(ana&&ana.busy){ana.busy=0;killEng()}}
+
+// ───── 컴퓨터끼리 두기. 카카오 장기 규칙으로 끝낸다
+let auto=null;const ALV=store.get('alv',[2,2]);const keyB=b=>Array.prototype.join.call(b,',');
+const isMe=s=>ALV[s>0?0:1]===4,vsOn=()=>auto&&auto.on&&(ALV[0]===4||ALV[1]===4),vsName=()=>ALV[0]===4&&ALV[1]===4?'둘이 두기':ALV[0]===4||ALV[1]===4?'컴퓨터랑 두기':'컴퓨터끼리 두기';
+function startAuto(){const e=valid();if(e){say(e);return}stopAna();ana=null;sel=-1;auto={on:1,n:0,seen:new Map([[keyB(st.b)+st.s,1]]),msg:'',pass:0,wait:0,h0:hi};
+  if(ALV[0]===4&&ALV[1]!==4)flipV=false;else if(ALV[1]===4&&ALV[0]!==4)flipV=true;keep();say(vsName()+' 시작'+(vsOn()&&ALV[0]!==ALV[1]?' · 나는 '+SIDE(ALV[0]===4?1:-1):''));autoStep()}
+function humanMove(m){if(auto&&auto.on&&auto.wait){auto.wait=0;autoMove(m)}else play(m)}
+function vsUndo(){if(!auto||!auto.on)return;let k=hi-1;while(k>=auto.h0&&!isMe(H[k].s))k--;if(k<auto.h0){say('더 무를 수 없어요');return}
+  killEng();for(let i=hi;i>k;i--){const o=H[i],key=o.b.join(',')+o.s,c=(auto.seen.get(key)||1)-1;c?auto.seen.set(key,c):auto.seen.delete(key)}auto.n-=hi-k;auto.pass=0;hi=k;restore(H[hi]);auto.wait=1;say('물렀어요. '+SIDE(st.s)+' 차례예요')}
+function levelChanged(){if(auto&&auto.on){killEng();auto.wait=0;autoStep()}}
+function stopAuto(){if(auto&&auto.on){auto.on=0;auto.msg=auto.n+'수에서 멈췄어요';killEng()}need=1}
+const reps=m=>{const p={b:Int8Array.from(st.b),s:st.s,k:kingsOf(st.b)};make(p,m);return auto.seen.get(keyB(p.b)+p.s)||0};
+function autoStep(){if(!auto||!auto.on)return;const A=auto,s=st.s,t0=performance.now();need=1;if(isMe(s)){A.wait=1;return}A.wait=0;
+  runEng({b:Array.from(st.b),s,lv:ALV[s>0?0:1]},r=>{if(auto!==A||!A.on||!r.done)return;let m=PASS;
+    if(!r.none&&r.top){m=(r.top.find(c=>reps(c.m)<2)||{}).m;if(m==null)m=legal(P()).filter(x=>x!==PASS).find(x=>reps(x)<2);if(m==null)m=r.top[0].m}
+    setTimeout(()=>{if(auto===A&&A.on)autoMove(m)},Math.max(0,450-(performance.now()-t0)))})}
+function autoMove(m){const x=m===PASS?0:st.b[to(m)];play(m);auto.n++;const k=keyB(st.b)+st.s;auto.seen.set(k,(auto.seen.get(k)||0)+1);const p=P();
+  const end=(t,w)=>{const me1=(ALV[0]===4)!==(ALV[1]===4);if(me1&&w)t+=isMe(w)?' 🎉 내가 이겼어요':' 컴퓨터가 이겼어요';auto.on=0;auto.wait=0;auto.msg=t;say(t);need=1},by=w=>{const a=points(p,1),b=points(p,-1);end(w+' 초 '+a+' : 한 '+b+'점 → '+(a>b?'초':'한')+' 승',a>b?1:-1)};
+  if(!legal(p).length)return end(auto.n+'수 외통! '+ig(SIDE(-st.s))+' 이겼어요',-st.s);if(m===PASS&&auto.pass)return by('둘 다 쉼.');if(auto.n>=300)return by('300수.');auto.pass=m===PASS;
+  if(m!==PASS&&!x&&!inCheck(p)){if(auto.n>=200)return by('200수.');if(points(p,1)<=10||points(p,-1)-1.5<=10)return by('10점 이하.')}autoStep()}
+function got(r){if(!ana||!ana.busy)return;if(r.none)ana.none={check:r.check};else ana.res=r;if(r.done)ana.busy=0;need=1}
+
+// ───── 두기
+function play(m){const p=P(),u=make(p,m);st.s=p.s;st.last=m;changed();const L=legal(P()).filter(x=>x!==PASS);
+  if(!L.length&&inCheck(P()))say('외통! '+ig(SIDE(-st.s))+' 이겼어요');else if(inCheck(P()))say('장군!')}
+const targets=f=>legal(P()).filter(m=>m!==PASS&&fr(m)===f);
+
+// ───── 자리. 초는 아래(판 돌리면 위)
+function lay(){const top=50,low=44+138+56+14,q=Math.max(20,Math.min((VW-30)/9,(VH-top-low-22)/10)),bw=q*9,bh=q*10,x=(VW-bw)/2+6,y=top+4;return{q,bw,bh,x,y,bot:y+bh+18}}
+const xy=(s,L)=>{const c=s&15,r=s>>4,dc=flipV?8-c:c,dr=flipV?r:9-r;return[L.x+(dc+.5)*L.q,L.y+(dr+.5)*L.q]};
+const sqAt=(x,y,L)=>{const dc=Math.floor((x-L.x)/L.q),dr=Math.floor((y-L.y)/L.q);if(dc<0||dc>8||dr<0||dr>9)return-1;return(flipV?dr:9-dr)*16+(flipV?8-dc:dc)};
+const nameSq=s=>{const c=s&15,r=s>>4,dc=flipV?8-c:c,dr=flipV?r:9-r;return''+((dr+1)%10)+(dc+1)};
+
+// ───── 그리기 도구
+function rr(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();g.fill()}
+function txt(s,x,y,z,c='#fff',al='center',w=700){g.font=w+' '+z+'px '+FONT;g.textAlign=al;g.textBaseline='alphabetic';g.fillStyle=c;g.fillText(s,x,y)}
+function fit(s,x,y,z,c,al,max,w){g.font=(w||700)+' '+z+'px '+FONT;if(g.measureText(s).width>max){while(s.length>1&&g.measureText(s+'…').width>max)s=s.slice(0,-1);s+='…'}txt(s,x,y,z,c,al,w)}
+const ci=(x,y,r)=>{g.beginPath();g.arc(x,y,r,0,TAU);g.fill()};
+/** 버튼. o.on 눌린 것, o.off 못 누름, o.c 색, o.sub 작은 글 */
+function B(x,y,w,h,t,f,o={}){g.fillStyle=o.off?'#5a5163':o.on?'#ffd45c':o.c||'#fff4dc';rr(x,y,w,h,10);if(o.on){g.strokeStyle='#fff';g.lineWidth=2;g.stroke()}
+  const tc=o.off?'#a59cae':o.tc||(o.on?'#3b2a1c':'#3b2a1c');if(o.sub){fit(t,x+w/2,y+h/2+1,o.z||15,tc,'center',w-6);fit(o.sub,x+w/2,y+h/2+15,10.5,tc,'center',w-4,500)}else fit(t,x+w/2,y+h/2+(o.z||15)*.36,o.z||15,tc,'center',w-6);if(!o.off&&f)UI.push({x,y,w,h,f,t,keep:o.keep})}
+/** 장기말 하나, 40x40 안에. v>0 초(초록), v<0 한(빨강) */
+function piece(v){const a=Math.abs(v),c=v>0?GR:RD,r=a===7?18.5:a>2?16.5:13.8,oc=(k,y)=>{g.beginPath();for(let i=0;i<8;i++){const t=(i+.5)*TAU/8;g.lineTo(Math.cos(t)*r*k,Math.sin(t)*r*k+y)}g.closePath()};g.lineJoin='round';g.strokeStyle=INK;g.lineWidth=1.7;
+  g.fillStyle='#b9853f';oc(1.02,2.4);g.fill();g.stroke();g.fillStyle='#fff3d2';oc(1.02,0);g.fill();g.stroke();g.strokeStyle=c;g.lineWidth=1.5;oc(.84,0);g.stroke();const z=r*(han?1.16:1.1);txt(han?HJ(v):HG(v),0,z*(han?.37:.36),z,c)}
+function at(v,x,y,z){g.save();g.translate(x,y);g.scale(z,z);piece(v);g.restore()}
+function arrow(a,b,col,w,n,L){const[x1,y1]=xy(a,L),[x2,y2]=xy(b,L),d=Math.hypot(x2-x1,y2-y1)||1,ux=(x2-x1)/d,uy=(y2-y1)/d,hl=w*2.6,ex=x2-ux*L.q*.18,ey=y2-uy*L.q*.18;
+  g.strokeStyle=col;g.fillStyle=col;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(x1+ux*L.q*.2,y1+uy*L.q*.2);g.lineTo(ex-ux*hl*.7,ey-uy*hl*.7);g.stroke();
+  g.beginPath();g.moveTo(ex,ey);g.lineTo(ex-ux*hl-uy*hl*.7,ey-uy*hl+ux*hl*.7);g.lineTo(ex-ux*hl+uy*hl*.7,ey-uy*hl-ux*hl*.7);g.closePath();g.fill();
+  if(n){const mx=x1+(x2-x1)*.42,my=y1+(y2-y1)*.42,r=Math.max(8,w*1.5);g.fillStyle='#fff';ci(mx,my,r+2);g.fillStyle=col;ci(mx,my,r);txt(n,mx,my+r*.42,r*1.15,'#fff')}}
+
+// ───── 판
+function board(L){const q=L.q,h=q/2;g.fillStyle='#f0c987';rr(L.x-4,L.y-4,L.bw+8,L.bh+8,10);g.strokeStyle='#8a5a2c';g.lineWidth=1.3;g.beginPath();
+  for(let r=0;r<10;r++){g.moveTo(L.x+h,L.y+h+r*q);g.lineTo(L.x+L.bw-h,L.y+h+r*q)}for(let c=0;c<9;c++){g.moveTo(L.x+h+c*q,L.y+h);g.lineTo(L.x+h+c*q,L.y+L.bh-h)}
+  for(const r of[0,7]){const X=L.x+h+3*q,Y=L.y+h+r*q;g.moveTo(X,Y);g.lineTo(X+2*q,Y+2*q);g.moveTo(X+2*q,Y);g.lineTo(X,Y+2*q)}g.stroke();
+  for(let i=0;i<9;i++)txt(''+(i+1),L.x+h+i*q,L.y+L.bh+14,11,'#d9cfe0','center',500);for(let i=0;i<10;i++)txt(''+((i+1)%10),L.x-9,L.y+h+i*q+4,11,'#d9cfe0','center',500);
+  const spot=(s,c)=>{const[x,y]=xy(s,L);g.fillStyle=c;rr(x-h+1,y-h+1,q-2,q-2,7)};
+  if(st.last&&st.last!==PASS){spot(fr(st.last),'rgba(255,226,60,.55)');spot(to(st.last),'rgba(255,226,60,.55)')}
+  if(sel>=0)spot(sel,'rgba(80,170,255,.6)');const k=kingsOf(st.b);if(k[0]>=0&&k[1]>=0&&inCheck(P()))spot(k[st.s>0?0:1],'rgba(255,50,50,.6)');
+  for(let s=0;s<160;s++){if((s&15)>8||!st.b[s])continue;const[x,y]=xy(s,L);at(st.b[s],x,y,q/41)}
+  if(mode==='play'&&sel>=0)for(const m of targets(sel)){const[x,y]=xy(to(m),L);if(st.b[to(m)]){g.strokeStyle='rgba(240,30,60,.9)';g.lineWidth=3;g.beginPath();g.arc(x,y,q*.46,0,TAU);g.stroke()}else{g.fillStyle='#fff';ci(x,y,q*.17);g.fillStyle='#2a78e0';ci(x,y,q*.13)}}
+  if(ana&&ana.res){const T=ana.res.top,pk=ana.pick;if(pk>=0&&T[pk]){const l=T[pk].line;for(let j=l.length-1;j>=0;j--){if(l[j]===PASS)continue;const sd=(j%2?1:-1)*ana.s;g.globalAlpha=.8;arrow(fr(l[j]),to(l[j]),sd>0?'#0f9a6a':'#e0465a',q*.09,''+(j+2),L);g.globalAlpha=1}arrow(fr(T[pk].m),to(T[pk].m),COL[pk],q*.15,'1',L)}
+    else for(let i=T.length-1;i>=0;i--)arrow(fr(T[i].m),to(T[i].m),COL[i],q*.15,''+(i+1),L)}}
+
+// ───── 수 글로 쓰기
+function says(m,b,s){if(m===PASS)return SIDE(s)+' 한 수 쉬기';const v=b[fr(m)],x=b[to(m)];return NMs(v)+' '+nameSq(fr(m))+'→'+nameSq(to(m))+(x?' '+NMs(x)+' 잡음':'')}
+function lineText(m,l){const p={b:Int8Array.from(st.b),s:st.s,k:kingsOf(st.b)};const o=[];const u=make(p,m);for(const x of l){const t=SIDE(p.s)+' '+says(x,p.b,p.s);make(p,x);o.push(t+(inCheck(p)?' 장군':''))}if(!legal(p).filter(x=>x!==PASS).length&&inCheck(p))o.push('외통');return o.join(', ')}
+const isCheck=m=>{const p={b:Int8Array.from(st.b),s:st.s,k:kingsOf(st.b)};make(p,m);return inCheck(p)};
+function verdict(v,s){if(v>29000)return[(Math.ceil((30000-v)/2))+'수 외통','#2fd17a'];if(v<-29000)return[Math.ceil((30000+v)/2)+'수 뒤 짐','#ff6b6b'];const w=winP(v);return[SIDE(s)+' '+w+'%',w>=60?'#7fe3a6':w<=40?'#ff9a9a':'#fff']}
+
+// ───── 아래 칸들
+function bottom(L){const pad=8,X=pad,Wd=VW-pad*2;let y=L.bot+6;
+  // 줄 1: 배치/두기, 차례, 되돌리기
+  const w1=(Wd-4*6)/6,vs=vsOn();if(vs){B(X,y,w1*2+6,38,vsName(),null,{off:1,z:14});B(X+2*(w1+6),y,w1*2+6,38,SIDE(st.s)+' 차례',null,{c:st.s>0?'#c9f2dc':'#ffd3d7',tc:st.s>0?GR:RD,sub:isMe(st.s)?'내 차례':'컴퓨터 차례',z:15});
+    B(X+4*(w1+6),y,w1*2+6,38,'↶ 무르기',vsUndo,{off:!auto.wait||hi<=auto.h0,z:14})}else{B(X,y,w1,38,'배치',()=>{mode='edit';sel=-1;keep();need=1},{on:mode==='edit'});B(X+w1+6,y,w1,38,'두기',()=>{mode='play';sel=-1;tool=0;keep();need=1},{on:mode==='play'});
+  B(X+2*(w1+6),y,w1*2+6,38,SIDE(st.s)+' 차례 ⇄',()=>{st.s=-st.s;st.last=0;changed()},{c:st.s>0?'#c9f2dc':'#ffd3d7',tc:st.s>0?GR:RD,sub:'눌러서 바꾸기',z:15});
+  B(X+4*(w1+6),y,w1,38,'↶',()=>{if(hi>0){hi--;restore(H[hi])}},{off:hi<=0,z:20});B(X+5*(w1+6),y,w1,38,'↷',()=>{if(hi<H.length-1){hi++;restore(H[hi])}},{off:hi>=H.length-1,z:20})}
+  y+=44;const box=138;
+  if(ana)results(X,y,Wd,box);else if(mode==='edit')palette(X,y,Wd);else{g.fillStyle='rgba(255,255,255,.07)';rr(X,y,Wd,88,12);txt('누가 둘까요? (나 = 내가 직접)',X+12,y+17,12.5,'#efe6f5','left',500);
+    [1,-1].forEach((sd,j)=>{const yy=y+24+j*31,w=(Wd-70-24)/5;txt(SIDE(sd),X+30,yy+19,15,sd>0?'#7fe3a6':'#ff9a9a');for(let i=0;i<5;i++){const v=(i+4)%5;B(X+56+i*(w+6),yy,w,27,v===4?'나':LV[v],()=>{ALV[j]=v;store.set('alv',ALV);levelChanged();need=1},{on:ALV[j]===v,z:13.5,keep:1,c:v===4?'#d8ccff':0})}});
+    const w=(Wd-12)/4;B(X,y+box-44,w*2,38,auto&&auto.on?'■ 그만두기':'▶ '+vsName(),()=>{auto&&auto.on?stopAuto():startAuto()},{c:auto&&auto.on?'#ffb3b3':'#c9f2dc',z:14.5,keep:1});B(X+2*w+6,y+box-44,w,38,'한 수 쉬기',()=>{if(valid()){say(valid());return}const sd=st.s;humanMove(PASS);say(ig(SIDE(sd))+' 쉬었어요')},{z:13,off:auto&&auto.on&&!auto.wait,keep:1});B(X+3*(w+6),y+box-44,w-6,38,'저장함',()=>{sheet='saves';page=0;need=1},{z:13,off:vsOn()})}
+  y+=box+6;const wl=(Wd-6*4)*0.12;for(let i=0;i<4;i++)B(X+i*(wl+6),y,wl,46,LV[i],()=>{lv=i;keep();need=1},{on:lv===i,sub:LVS[i],z:i===3?13:16});
+  const bx=X+4*(wl+6),bw=Wd-4*(wl+6);if(vsOn()&&auto.wait&&!(ana&&ana.busy)){B(bx,y,bw,46,'힌트 ▶',startAna,{c:'#ffd45c',sub:'내 차례 · 좋은 수 3개 ('+LV[lv]+')',z:16});return}
+  if(auto&&(auto.on||auto.msg)&&!(ana&&ana.busy)){g.fillStyle=auto.on?'#c9f2dc':'#fff4dc';rr(bx,y,bw,46,10);fit(auto.on?vsName()+' '+auto.n+'수째':vsName()+' 끝',bx+bw/2,y+19,14,INK,'center',bw-8);fit(auto.on?SIDE(st.s)+'('+(LV[ALV[st.s>0?0:1]]||'나')+') 생각 중…':auto.msg,bx+bw/2,y+37,11,INK,'center',bw-8,500);if(!auto.on)UI.push({x:bx,y,w:bw,h:46,f:()=>{auto=null;need=1},t:'끝 닫기'});return}
+  if(ana&&ana.busy)B(bx,y,bw,46,'멈추기',()=>{stopAna();need=1},{c:'#ffb3b3',sub:'지금까지 찾은 수를 보여요'});else B(bx,y,bw,46,'다음 수 찾기 ▶',startAna,{c:'#ffd45c',sub:SIDE(st.s)+'의 좋은 수 3개',z:16})}
+function palette(X,y,Wd){const n=8,w=(Wd-(n-1)*5)/n,h=40;
+  for(const sd of[1,-1]){[7,6,5,4,3,2,1].forEach((a,i)=>{const v=a*sd,x=X+i*(w+5);g.fillStyle=tool===v?'#ffd45c':'rgba(255,255,255,.1)';rr(x,y,w,h,9);at(v,x+w/2,y+h/2,Math.min(w,h)/44);UI.push({x,y,w,h,f:()=>{tool=tool===v?0:v;sel=-1;need=1}})});
+    const x=X+7*(w+5);if(sd>0)B(x,y,w,h,'✋',()=>{tool=0;need=1},{on:tool===0,z:17});else B(x,y,w,h,'지우개',()=>{tool=99;sel=-1;need=1},{on:tool===99,z:11.5});y+=h+5}
+  const w4=(Wd-18)/4;B(X,y,w4,38,'처음 판',()=>{sheet='setup';need=1},{z:14,sub:'상차림 고르기'});B(X+w4+6,y,w4,38,'궁만 남기기',()=>{const b=new Int8Array(160),k=kingsOf(st.b);b[k[0]>=0?k[0]:20]=7;b[k[1]>=0?k[1]:132]=-7;st={b,s:st.s,last:0};changed()},{z:12.5});
+  B(X+2*(w4+6),y,w4,38,'판 돌리기',()=>{flipV=!flipV;keep();need=1},{z:14});B(X+3*(w4+6),y,w4,38,'저장함',()=>{sheet='saves';page=0;need=1},{z:14})}
+function results(X,y,Wd,box){g.fillStyle='rgba(255,255,255,.08)';rr(X,y,Wd,box,12);const r=ana.res,el=((ana.busy?now:ana.t1||now)-ana.t0)/1000;if(!ana.busy&&!ana.t1)ana.t1=now;
+  const head=ana.none?(ana.none.check?'외통이에요. '+ig(SIDE(st.s))+' 졌어요':'둘 수 있는 수가 없어요(쉬기만 가능)'):ana.busy?'생각하는 중… '+(r?'깊이 '+r.d+' · ':'')+el.toFixed(1)+'초':'실력 '+LV[ana.lv]+' · 깊이 '+(r?r.d:0)+' · 둘 수 있는 수 '+(r?r.n:0)+'개';
+  fit(head,X+10,y+18,12.5,'#efe6f5','left',Wd-60,500);B(X+Wd-40,y+3,34,24,'✕',()=>{stopAna();ana=null;need=1},{z:13});
+  if(!r)return;r.top.forEach((c,i)=>{const yy=y+30+i*36,[vt,vc]=verdict(c.v,ana.s);g.fillStyle=ana.pick===i?'rgba(255,255,255,.16)':'rgba(0,0,0,.12)';rr(X+4,yy,Wd-8,33,8);UI.push({x:X+4,y:yy,w:Wd-66,h:33,f:()=>{ana.pick=ana.pick===i?-1:i;need=1}});
+    g.fillStyle=COL[i];ci(X+18,yy+16.5,10);txt(''+(i+1),X+18,yy+21.5,13,'#fff');const ck=isCheck(c.m);fit(says(c.m,st.b,st.s)+(ck?' 장군':''),X+34,yy+15,14,'#fff','left',Wd-170);
+    fit('이어서: '+(lineText(c.m,c.line)||'-'),X+34,yy+29,10.5,'#c8bed1','left',Wd-140,500);txt(vt,X+Wd-66,yy+21,14,vc,'right');B(X+Wd-60,yy+4,52,25,'두기',()=>{const m=c.m;stopAna();ana=null;humanMove(m)},{z:13})})}
+
+// ───── 저장함과 도움말
+function saves(){const S=store.get('saves',[]);g.fillStyle='rgba(20,14,26,.82)';g.fillRect(0,0,VW,VH);UI=[];const w=Math.min(VW-24,420),x=(VW-w)/2,y=60,per=Math.max(3,Math.floor((VH-260)/50));g.fillStyle='#3a3145';rr(x,y,w,per*50+150,16);txt('저장함',VW/2,y+34,20);
+  const pages=Math.max(1,Math.ceil(S.length/per));page=Math.min(page,pages-1);if(!S.length)txt('아직 저장한 판이 없어요',VW/2,y+90,14,'#cfc5d8','center',500);
+  S.slice(page*per,page*per+per).forEach((o,j)=>{const i=page*per+j,yy=y+52+j*50;g.fillStyle='rgba(255,255,255,.08)';rr(x+10,yy,w-20,44,10);fit(o.n,x+22,yy+20,15,'#fff','left',w-170);const c=o.b.filter(v=>v).length;txt(SIDE(o.s)+' 차례 · 말 '+c+'개',x+22,yy+37,11,'#cfc5d8','left',500);
+    B(x+w-150,yy+7,80,30,'불러오기',()=>{st={b:Int8Array.from(o.b),s:o.s,last:0};changed();sheet=null;say(o.n+' 불러옴')},{z:13});B(x+w-64,yy+7,48,30,'지우기',()=>{S.splice(i,1);store.set('saves',S);need=1},{z:12,c:'#ffc9c9'})});
+  const yb=y+52+per*50+8;if(pages>1){B(x+10,yb,50,34,'◀',()=>{page=Math.max(0,page-1);need=1},{off:page===0});txt((page+1)+' / '+pages,VW/2,yb+22,13,'#fff','center',500);B(x+w-60,yb,50,34,'▶',()=>{page++;need=1},{off:page>=pages-1})}
+  B(x+10,yb+42,(w-30)/2,40,'지금 판 저장',()=>{const n=S.length?Math.max(...S.map(o=>+(o.n.match(/\d+/)||[0])[0]))+1:1,d=new Date;S.unshift({n:'묘수 '+n+' · '+(d.getMonth()+1)+'/'+d.getDate(),b:Array.from(st.b),s:st.s});store.set('saves',S.slice(0,200));page=0;say('저장했어요');need=1},{c:'#ffd45c'});B(x+20+(w-30)/2,yb+42,(w-30)/2,40,'닫기',()=>{sheet=null;need=1})}
+function setup(){g.fillStyle='rgba(20,14,26,.86)';g.fillRect(0,0,VW,VH);UI=[];const w=Math.min(VW-24,420),x=(VW-w)/2;let y=70;g.fillStyle='#3a3145';rr(x,y,w,360,16);txt('상차림 고르기',VW/2,y+34,20);txt('자기 쪽에서 볼 때 왼쪽부터예요',VW/2,y+56,12,'#cfc5d8','center',500);
+  [1,-1].forEach((sd,j)=>{const yy=y+76+j*104;txt(SIDE(sd),x+18,yy+16,16,sd>0?'#7fe3a6':'#ff9a9a','left');const bw=(w-36-18)/4;FN.forEach((f,i)=>{const bx=x+18+i*(bw+6),by=yy+26;B(bx,by,bw,58,'',()=>{FS[j]=i;store.set('fn',FS);need=1},{on:FS[j]===i});[...f].forEach((ch,k)=>{at((ch==='마'?4:3)*sd,bx+bw*(k+.5)/4,by+21,Math.min(bw/4,22)/44)});fit(f,bx+bw/2,by+50,11,FS[j]===i?INK:'#3b2a1c','center',bw-4,500)})});
+  B(x+18,y+300,(w-42)/2,42,'이대로 놓기',()=>{st={b:start_(FS).b,s:1,last:0};changed();sheet=null;say('초 '+FN[FS[0]]+', 한 '+FN[FS[1]]+'으로 놓았어요')},{c:'#ffd45c'});B(x+24+(w-42)/2,y+300,(w-42)/2,42,'닫기',()=>{sheet=null;need=1})}
+const HELP=['배치: 아래 말을 고르고 판을 누르면 놓여요. 같은 말을 다시 누르면 빠져요. ✋는 판의 말을 눌러 다른 칸으로 옮겨요. 지우개는 말을 지워요.','장기 규칙대로 궁과 사는 궁 안에만, 졸(병)은 처음 줄보다 뒤에는 못 놓아요. 말 수도 차 2개, 졸 5개처럼 정해져 있어요.','차례: 누가 둘지 정해요. 다음 수 찾기는 그 편의 좋은 수 3개를 화살표로 보여 줘요(1이 가장 좋아요).','줄을 누르면 그 수 다음에 이어지는 수(상대 수 포함)가 번호 화살표로 나와요. 두기를 누르면 판에 둬요.','이길 확률은 컴퓨터가 판을 보고 매긴 어림값이에요. 외통이 보이면 몇 수 만에 외통인지 알려 줘요.','처음 판을 누르면 상차림(마상상마 등)을 초와 한 따로 고를 수 있어요.','컴퓨터랑 두기: 초나 한 줄에서 "나"를 고르고 ▶ 컴퓨터랑 두기를 눌러요. 내 차례엔 판을 눌러 두고, 힌트·무르기도 돼요. 그만두기를 누르면 끝나요.','두기 화면의 컴퓨터끼리 두기는 초와 한 실력을 따로 골라 지금 판부터 끝까지 둬요. 같은 수 세 번 금지, 200수·둘 다 쉬기·10점 이하면 점수로 끝나요(한 덤 1.5). 서로 장군만 부르면 300수에서 점수로 끝내요. 판을 누르면 멈춰요.','실력이 높을수록 오래, 깊이 생각해요. 묘수풀이는 상이나 최상을 쓰세요. 카카오 장기 규칙이라 빅장은 없어요.','판 아래 숫자는 줄, 왼쪽 숫자는 칸이에요. 23→26은 2번째 줄 3번째 칸에서 2번째 줄 6번째 칸으로 간다는 뜻이에요.'];
+let hp=0;
+function help(){g.fillStyle='rgba(20,14,26,.86)';g.fillRect(0,0,VW,VH);UI=[];const w=Math.min(VW-24,440),x=(VW-w)/2,y0=50,bot=VH-110;g.fillStyle='#3a3145';rr(x,y0,w,VH-100,16);txt('쓰는 법',VW/2,y0+34,20);
+  g.font='500 13.5px '+FONT;const pages=[[]];let y=y0+58;for(const p of HELP){const ls=[];let l='';for(const ch of p){if(g.measureText(l+ch).width>w-36&&!'.,)'.includes(ch)){ls.push(l);l=''}l+=ch}ls.push(l);const hgt=ls.length*20+10;if(y+hgt>bot&&pages.at(-1).length){pages.push([]);y=y0+58}pages.at(-1).push(ls);y+=hgt}
+  hp=Math.min(hp,pages.length-1);y=y0+58;for(const ls of pages[hp]){for(const l of ls){txt(l,x+18,y,13.5,'#efe6f5','left',500);y+=20}y+=10}
+  if(pages.length>1){B(x+14,VH-100,56,40,'◀',()=>{hp--;need=1},{off:hp===0});B(x+w-70,VH-100,56,40,'▶',()=>{hp++;need=1},{off:hp>=pages.length-1});txt((hp+1)+'/'+pages.length,x+w-30,y0+30,12,'#cfc5d8','center',500)}
+  B(x+w/2-60,VH-100,120,40,'닫기',()=>{sheet=null;hp=0;need=1},{c:'#ffd45c'})}
+
+// ───── 화면
+function draw(){g.setTransform(dpr,0,0,dpr,0,0);const bg=g.createLinearGradient(0,0,0,VH);bg.addColorStop(0,'#2b2433');bg.addColorStop(1,'#3d2f3a');g.fillStyle=bg;g.fillRect(0,0,VW,VH);UI=[];const L=lay();
+  if(window.MENU_BTN){B(10,12,64,30,'◀ 목록',()=>{location.href='menu.html'},{z:13});txt('장기 묘수풀이',82,33,18,'#ffe7b0','left')}else txt('장기 묘수풀이',14,33,19,'#ffe7b0','left');B(VW-104,12,44,30,han?'字':'가',()=>{han=han?0:1;keep();need=1},{z:15});B(VW-54,12,44,30,'?',()=>{sheet='help';need=1},{z:17});
+  board(L);bottom(L);  if(toastT&&now<toastU){g.font='700 14px '+FONT;const w=Math.min(VW-30,g.measureText(toastT).width+30);g.fillStyle='rgba(30,20,35,.92)';rr(VW/2-w/2,L.y+L.bh/2-22,w,40,12);fit(toastT,VW/2,L.y+L.bh/2+3,14,'#fff','center',w-16)}
+  if(sheet==='saves')saves();else if(sheet==='help')help();else if(sheet==='setup')setup()}
+function tapBoard(s){if(s<0)return;if(mode==='edit'){if(tool===99){if(st.b[s]){st.b[s]=0;st.last=0;changed()}return}
+    if(tool){if(st.b[s]===tool){st.b[s]=0;st.last=0;changed();return}const e=placeOk(tool,s,-1);if(e){say(e);return}st.b[s]=tool;st.last=0;changed();return}
+    if(sel<0){if(st.b[s]){sel=s;need=1}return}if(s===sel){sel=-1;need=1;return}const v=st.b[sel],e=placeOk(v,s,sel);if(e){say(e);return}st.b[s]=v;st.b[sel]=0;st.last=0;changed();return}
+  const e=valid();if(e){say(e);return}if(sel>=0){const m=targets(sel).find(m=>to(m)===s);if(m){humanMove(m);return}}if(st.b[s]*st.s>0){sel=s;if(!targets(s).length)say('그 말은 지금 갈 곳이 없어요');need=1}else if(st.b[s]){sel=-1;say(SIDE(st.s)+' 차례예요');need=1}else{sel=-1;need=1}}
+function down(x,y){let hit=null;for(let i=UI.length-1;i>=0;i--){const b=UI[i];if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h){hit=b;break}}
+  if(vsOn()){if(hit){hit.f();need=1;return}if(sheet)return;if(!auto.wait){say(SIDE(st.s)+' 컴퓨터가 생각 중이에요');return}tapBoard(sqAt(x,y,lay()));return}if(auto&&auto.on&&!(hit&&hit.keep)){stopAuto();if(!hit)return}if(hit){hit.f();need=1;return}if(sheet)return;const L=lay();tapBoard(sqAt(x,y,L))}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();down(e.clientX,e.clientY)});
+window.appNote=t=>say(t);window.appBack=()=>{if(sheet){sheet=null;need=1;return true}if(ana){stopAna();ana=null;need=1;return true}if(auto&&auto.on){stopAuto();return true}return false};
+function loop(t){now=t;if(need||ana&&ana.busy||toastT&&now<toastU+50){need=0;draw()}requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+window.X={get alv(){return ALV},get auto(){return auto},load(b,s){st={b:Int8Array.from(b),s,last:0};changed()},get toast(){return now<toastU?toastT:""},get st(){return st},get ana(){return ana},get UI(){return UI},get mode(){return mode},down,lay,xy,draw,startAna,setLv:v=>lv=v,setTool:v=>tool=v};
+})();
+</script>
+</body></html>
