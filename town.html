@@ -553,7 +553,10 @@ function up(e){if(edit){if(edit.d){const z=edit.d.z;if(z.y>RH-15){edit.L.splice(
 cv.addEventListener('pointerdown',down);addEventListener('pointermove',moveP);addEventListener('pointerup',up);addEventListener('pointercancel',()=>{stick=null;if(edit)edit.d=null});
 function person(p){sheet('<h2>'+esc(p.n)+'</h2><p>이 친구가 싫으면 소리를 끄거나 막을 수 있어요.</p>',[['닫기',close_,'y'],[hush.has(p.i)?'🔈 목소리 다시 듣기':'🔇 목소리 끄기',()=>{hush.has(p.i)?hush.delete(p.i):hush.add(p.i);close_()}],['막기<small>안 보이고 안 들려요</small>',()=>{blocked.add(p.i);store.set('block',[...blocked]);close_();say('막았어요. ☰ 메뉴에서 풀 수 있어요.')},'r']])}
 // ═════ 움직임
-function step(dt){T+=dt;let dx=0,dy=0;if(live&&!open_&&!edit){if(stick&&stick.on){const a=stick.x-stick.x0,b=stick.y-stick.y0,d=Math.hypot(a,b)||1,k=Math.min(1,d/50);dx=a/d*k;dy=b/d*k}else if(goal){const a=goal.x-X,b=goal.y-Y,d=Math.hypot(a,b);if(d<5)goal=null;else{dx=a/d;dy=b/d}}}
+const KEY={},KM={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],a:[-1,0],d:[1,0],w:[0,-1],s:[0,1],A:[-1,0],D:[1,0],W:[0,-1],S:[0,1]};
+addEventListener('keydown',e=>{const t=e.target&&e.target.tagName;if(t==='INPUT'||t==='TEXTAREA'||e.ctrlKey||e.metaKey||e.altKey||!KM[e.key])return;KEY[e.key]=1;if(e.key.startsWith('Arrow'))e.preventDefault()});
+addEventListener('keyup',e=>{delete KEY[e.key]});addEventListener('blur',()=>{for(const k in KEY)delete KEY[k]});
+function step(dt){T+=dt;let dx=0,dy=0;if(live&&!open_&&!edit){let kx=0,ky=0;for(const k in KEY){kx+=KM[k][0];ky+=KM[k][1]}if(kx||ky){const d=Math.hypot(kx,ky);dx=kx/d;dy=ky/d;goal=null}else if(stick&&stick.on){const a=stick.x-stick.x0,b=stick.y-stick.y0,d=Math.hypot(a,b)||1,k=Math.min(1,d/50);dx=a/d*k;dy=b/d*k}else if(goal){const a=goal.x-X,b=goal.y-Y,d=Math.hypot(a,b);if(d<5)goal=null;else{dx=a/d;dy=b/d}}}
   const go=dx||dy;if(go){const s=SP*dt,nx=clamp(X+dx*s,12,(at?RW:TW)-12),ny=clamp(Y+dy*s,at?floor_()+2:20,bot()-12),ox=X,oy=Y;if(!wall(nx,Y)||wall(X,Y))X=nx;if(!wall(X,ny)||wall(X,Y))Y=ny;if(Math.abs(dx)>.15)F=dx<0?-1:1;run+=dt*13;
       // 벽에 막히면 옆으로 돌아간다
       if(goal&&Math.hypot(X-ox,Y-oy)<s*.3){goal.s+=dt;const w=at?0:180*(Math.floor(X/180)+.5),k=goal.k||(goal.k=X<w?-1:1);if(Math.abs(dy)>Math.abs(dx)){const z=clamp(X+k*s,12,TW-12);if(!wall(z,Y))X=z}else{const z=Y+s;if(!wall(X,z))Y=z}if(goal.s>2.5)goal=null}}else run=0;
