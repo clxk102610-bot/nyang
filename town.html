@@ -670,10 +670,10 @@ const V3=(()=>{let R=null,SC,CAM,cv3=null,ray,gp,ready=0,loading=0,bad=0,ring,dr
     L.sort((a,b)=>a[1]-b[1]);for(const[x,y,n,o]of L)over(x,y,0,()=>tag(0,0,n,o));g.setTransform(dpr,0,0,dpr,0,0)}
   return{
     /** 3D로 그릴 수 있으면 true. 처음이면 3D 도구를 불러온다 */
-    on(){if(ready)return true;if(bad||loading)return false;if(window.THREE){if(!init()){say('이 폰은 3D를 그릴 수 없어요.\n2D로 볼게요.',4000);setD3(0)}return ready}loading=1;const s=document.createElement('script');s.src='three3d.js';s.onload=()=>{loading=0};s.onerror=()=>{loading=0;bad=1;say('3D를 불러오지 못했어요.',3000);setD3(0)};document.head.append(s);return false},
+    on(){if(ready)return true;if(bad||loading)return false;if(window.THREE){let ok=false,why='';try{ok=init()}catch(e){why=String(e&&e.message||e).slice(0,80)}if(!ok){bad=1;ready=0;if(cv3)cv3.remove();say(why?'3D 오류: '+why+'\n2D로 볼게요.':'이 폰은 3D를 그릴 수 없어요.\n2D로 볼게요.',7000);setD3(0)}return ready}loading=1;const s=document.createElement('script');s.src='three3d.js';s.onload=()=>{loading=0};s.onerror=()=>{loading=0;bad=1;say('3D를 불러오지 못했어요.',3000);setD3(0)};document.head.append(s);return false},
     ok:()=>!!ready,
     show(v){if(cv3)cv3.style.display=v?'block':'none';if(!v)cx=null},
-    draw(dt){if(!V){V=v();V2=new E.Vector2()}draw(dt)},
+    draw(dt){try{draw(dt)}catch(e){bad=1;ready=0;if(cv3)cv3.remove();say('3D 오류: '+String(e&&e.message||e).slice(0,80)+'\n2D로 볼게요.',7000);setD3(0)}},
     /** 화면을 누른 곳 → 땅 위 자리 */
     pick(sx,sy){V2.set(sx/W*2-1,-(sy/H)*2+1,.5);ray.setFromCamera(V2,CAM);const p=ray.ray.intersectPlane(gp,v());return p?[p.x,p.z]:[X,Y]}}})();
 function setD3(v){D3=v?1:0;store.set('d3',D3);if(!D3)V3.show(0)}
