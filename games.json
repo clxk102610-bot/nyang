@@ -176,7 +176,7 @@
   "land": true,
   "port": 47745,
   "hello": "NYANGMOBA",
-  "ver": 2,
+  "ver": 3,
   "rec": {
    "keys": [
     "catmoba.wins"
