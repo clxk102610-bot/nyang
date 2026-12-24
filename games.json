@@ -90,6 +90,26 @@
   }
  },
  {
+  "file": "run.html",
+  "src": "cat-run",
+  "img": "run.png",
+  "name": "냥냥 달리기",
+  "desc": "점프·슬라이드로 끝없이 달려요! 6명까지 같이 경주",
+  "land": false,
+  "port": 47755,
+  "hello": "NYANGRUN",
+  "ver": 1,
+  "rec": {
+   "keys": [
+    "catrun.best.mild",
+    "catrun.best.hot"
+   ],
+   "add": 0,
+   "head": "최고 ",
+   "tail": "m"
+  }
+ },
+ {
   "file": "plane.html",
   "src": "cat-plane",
   "img": "plane.png",
