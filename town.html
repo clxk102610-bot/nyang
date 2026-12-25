@@ -370,7 +370,7 @@ const FR=1600;
 function enc(f,s){const b=new ArrayBuffer(4+FR/2),v=new DataView(b),u=new Uint8Array(b);v.setInt16(0,s.p,true);u[2]=s.i;for(let k=0;k<FR;k++){const x=clamp(Math.round(f[k]*32767),-32768,32767);let d=x-s.p,c=0,q=ST[s.i],e=q>>3;if(d<0){c=8;d=-d}if(d>=q){c|=4;d-=q;e+=q}if(d>=q>>1){c|=2;d-=q>>1;e+=q>>1}if(d>=q>>2){c|=1;e+=q>>2}s.p=clamp(s.p+(c&8?-e:e),-32768,32767);s.i=clamp(s.i+IX[c&7],0,88);u[4+(k>>1)]|=k&1?c<<4:c}return b}
 function dec(u){let p=u[0]|u[1]<<8;if(p>32767)p-=65536;let i=Math.min(88,u[2]);const o=new Float32Array((u.length-4)*2);for(let k=0;k<o.length;k++){const c=k&1?u[4+(k>>1)]>>4:u[4+(k>>1)]&15,q=ST[i];let e=q>>3;if(c&4)e+=q;if(c&2)e+=q>>1;if(c&1)e+=q>>2;p=clamp(p+(c&8?-e:e),-32768,32767);i=clamp(i+IX[c&7],0,88);o[k]=p/32768}return o}
 /** 거리 → 소리 크기. 100까지 그대로, 420에서 0 */
-const loud=d=>d<=100?1:d>=HEAR?0:((HEAR-d)/(HEAR-100))**1.6;
+const loud=d=>1; // 같은 곳이면 멀어도 똑같이 크게 (2026-12-25 사용자 요청)
 const VC=(()=>{let mic=null,busy=0,src,sp,mute,buf=new Float32Array(FR),n=0,pos=0,prev=0,s={p:0,i:0},hang=0,lv=0;const I=new Map;
   const feed=(a,rate)=>{const step=rate/16000;while(pos<a.length){const k=Math.floor(pos),t=pos-k,x=k?a[k-1]:prev;buf[n++]=x+(a[k]-x)*t;pos+=step;if(n===FR){n=0;let e=0;for(const v of buf)e+=v*v;lv=Math.sqrt(e/FR);hang=lv>.01?5:hang-1;if(hang>0&&live&&P.size)send(enc(buf,s))}}pos-=a.length;prev=a[a.length-1]};
   const btn=()=>{const b=$('mic');b.textContent=mic?'🎤 켜짐':busy?'🎤 …':'🎤 꺼짐';b.className=mic?'on':''};

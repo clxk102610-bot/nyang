@@ -444,7 +444,7 @@ window.appBack=()=>{if(st==='play'){$('pz').onclick();return true}if(st==='pause
 // ── 3D 그림 (Three.js) 1인칭. 어두운 미로를 손전등 하나로 비추고, 깜빡이는 등과 안개로 무섭게
 const R3=(()=>{let E,R=null,SC,CAM,cv3,ok=0,bad=0,root=null,hemi,moon,flash_,exitG,built=null,gunV,muz,gunW=-1,kick=0,bob=0,camP=null,dust,lamps=[],LL=[],gfx=-1,EYE;
   const cats=new Map(),zs=new Map(),dead=[],its=new Map(),lines=[],puffs=[],MT={},TX={};
-  const L=(c,o={})=>{const k=c+JSON.stringify(o);return MT[k]||(MT[k]=new E.MeshStandardMaterial({color:c,roughness:.85,metalness:0,...o}))};
+  const L=(c,o={})=>{const k=c+JSON.stringify(o);if(!MT[k]){MT[k]=new E.MeshStandardMaterial({color:c,roughness:.85,metalness:0,...o});MT[k].userData.keep=1}return MT[k]};
   const mesh=(geo,m,x=0,y=0,z=0)=>{const o=new E.Mesh(geo,m);o.position.set(x,y,z);return o};
   const tex=(w,h,f,rep)=>{const k=document.createElement('canvas');k.width=w;k.height=h;f(k.getContext('2d'),w,h);const t=new E.CanvasTexture(k);t.colorSpace=E.SRGBColorSpace;t.anisotropy=4;if(rep){t.wrapS=t.wrapT=E.RepeatWrapping}return t};
   const WH=2.8,OUT=n=>n===4||n===5;
@@ -487,8 +487,8 @@ const R3=(()=>{let E,R=null,SC,CAM,cv3,ok=0,bad=0,root=null,hemi,moon,flash_,exi
     EYE=new E.SpriteMaterial({map:glowT(),color:'#ff3a1a',blending:E.AdditiveBlending,transparent:true,depthWrite:false,fog:false});
     ok=1}
   // 그래픽 높음(그림자·선명) / 낮음
-  function setGfx(){const v=store.get('gfx',1);if(v===gfx)return;gfx=v;R.shadowMap.enabled=!!v;flash_.castShadow=!!v;R.setPixelRatio(Math.min(devicePixelRatio||1,v?1.6:1));for(const m of Object.values(MT))m.needsUpdate=true;built=null}
-  function build(){if(root)SC.remove(root);root=new E.Group;SC.add(root);for(const m of[cats,zs,its])m.clear();dead.length=0;const M=V.M,n=V.n,th=THEME[n-1];built=V;lamps=[];
+  function setGfx(){const v=store.get('gfx',1);if(v===gfx)return;gfx=v;R.shadowMap.enabled=!!v;flash_.castShadow=!!v;R.setPixelRatio(Math.min(devicePixelRatio||1,v?1.35:1));for(const m of Object.values(MT))m.needsUpdate=true;built=null}
+  function build(){if(root){SC.remove(root);free(root)}root=new E.Group;SC.add(root);for(const m of[cats,zs,its])m.clear();dead.length=0;const M=V.M,n=V.n,th=THEME[n-1];built=V;lamps=[];
     SC.background=new E.Color(th.fog).multiplyScalar(.3);SC.fog.color.copy(SC.background);SC.fog.density=OUT(n)?.08:.075;hemi.intensity=OUT(n)?.45:.3;moon.intensity=OUT(n)?.35:0;
     const wt=TX['w'+n]||(TX['w'+n]=wallT(n)),ft=TX['f'+n]||(TX['f'+n]=floorT(n));ft.repeat.set(M.W,M.H);
     const f=mesh(new E.PlaneGeometry(M.W*TS,M.H*TS,M.W,M.H),new E.MeshStandardMaterial({map:ft,bumpMap:ft,bumpScale:1.5,roughness:.8}),M.W*TS/2,0,M.H*TS/2);f.rotation.x=-Math.PI/2;f.receiveShadow=true;root.add(f);
@@ -547,7 +547,7 @@ const R3=(()=>{let E,R=null,SC,CAM,cv3,ok=0,bad=0,root=null,hemi,moon,flash_,exi
     c.globalCompositeOperation='destination-out';for(let i=0;i<7;i++){c.beginPath();const x=r()*w,y=r()*h*.8,rr=3+r()*9;for(let k=0;k<9;k++){const a=k/9*TAU,q=rr*(.5+r());k?c.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q):c.moveTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}c.fill()}
     c.beginPath();c.moveTo(0,h);for(let x=0;x<=w;x+=6)c.lineTo(x,h-4-r()*22);c.lineTo(w,h);c.fill();c.globalCompositeOperation='source-over'}));
   // 얼굴: 공을 깎아 만든다 (앞이 +x)
-  function headGeo(seed){const g_=new E.SphereGeometry(.2,40,30),P=g_.attributes.position,v=new E.Vector3(),n=new E.Vector3(),r=rng(seed);
+  function headGeo(seed){const g_=new E.SphereGeometry(.2,32,24),P=g_.attributes.position,v=new E.Vector3(),n=new E.Vector3(),r=rng(seed);
     const F=[[[.78,.22,.36],-.045,.2],[[.78,.22,-.36],-.045,.2],[[.86,.38,.28],.016,.18],[[.86,.38,-.28],.016,.18],[[.74,-.1,.55],-.028,.22],[[.74,-.1,-.55],-.028,.22],[[.6,.05,.75],.02,.2],[[.6,.05,-.75],.02,.2],[[1,.04,0],.04,.11],[[.95,-.06,0],.03,.12],[[.88,-.42,0],-.04,.2],[[-.2,.9,0],.012,.6]];
     for(const f of F){const c=new E.Vector3(...f[0]).normalize();f[0]=c}const nz=[];for(let i=0;i<8;i++)nz.push([new E.Vector3(r()-.5,r()-.5,r()-.5).normalize(),(r()-.5)*.012,.25+r()*.3]);
     for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i);n.copy(v).normalize();let d=0;for(const[c,a,sg]of[...F,...nz]){const q=n.distanceTo(c)/sg;d+=a*Math.exp(-q*q)}
@@ -555,7 +555,7 @@ const R3=(()=>{let E,R=null,SC,CAM,cv3,ok=0,bad=0,root=null,hemi,moon,flash_,exi
   // 근육이 볼록한 둥근 팔다리 (+y 방향, 길이 L). 끝은 반구로 둥글게
   const LG={};function limbGeo(r0,r1,L,b=.12){const k=[r0,r1,L,b].join();if(LG[k])return LG[k];const P=[];for(let i=0;i<=6;i++){const a=i/6*Math.PI/2;P.push(new E.Vector2(Math.max(.001,r0*Math.sin(a)),-r0*Math.cos(a)*.7))}
     for(let i=1;i<14;i++){const t=i/14;P.push(new E.Vector2((r0+(r1-r0)*t)*(1+b*Math.sin(Math.PI*Math.min(1,t*1.3))),t*L))}for(let i=0;i<=6;i++){const a=i/6*Math.PI/2;P.push(new E.Vector2(Math.max(.001,r1*Math.cos(a)),L+r1*Math.sin(a)*.7))}
-    return LG[k]=new E.LatheGeometry(P,18)}
+    LG[k]=new E.LatheGeometry(P,18);LG[k].userData.keep=1;return LG[k]}
   const limbY=(r0,r1,L,m,b)=>new E.Mesh(limbGeo(r0,r1,L,b),m);
   const limbD=(r0,r1,L,m,b,x,y,z)=>{const o=limbY(r0,r1,L,m,b);o.rotation.x=Math.PI;o.position.set(x,y,z);return o};// 아래로
   const limbX=(r0,r1,L,m,b,x,y,z)=>{const o=limbY(r0,r1,L,m,b);o.rotation.z=-Math.PI/2;o.position.set(x,y,z);return o};// 앞(+x)으로
@@ -563,6 +563,20 @@ const R3=(()=>{let E,R=null,SC,CAM,cv3,ok=0,bad=0,root=null,hemi,moon,flash_,exi
   function torsoGeo(sc,open){const pr=[[.15,-.02],[.165,.06],[.15,.16],[.138,.24],[.15,.33],[.172,.42],[.178,.5],[.16,.57],[.11,.63],[.055,.66]];const P=[];if(!open)P.push(new E.Vector2(.001,-.06));for(const[r,y]of(open?pr.slice(open[0],open[1]):pr))P.push(new E.Vector2(r*sc,y));if(!open)P.push(new E.Vector2(.001,.68));return new E.LatheGeometry(P,22)}
   const capX=(r,l,m,x,y,z)=>{const o=new E.Mesh(new E.CapsuleGeometry(r,l,4,12),m);o.rotation.z=-Math.PI/2;o.position.set(x,y,z);return o};
   const capY=(r,l,m,x,y,z)=>mesh(new E.CapsuleGeometry(r,l,4,12),m,x,y,z);
+  // 다 쓴 3D 물체를 메모리에서 지운다 (같이 쓰는 재질·모양은 남김)
+  function free(o){o.traverse(x=>{if(x.geometry&&!x.geometry.userData.keep)x.geometry.dispose();const ms=x.material?(Array.isArray(x.material)?x.material:[x.material]):[];for(const m of ms)if(!m.userData.keep&&m!==EYE)m.dispose()})}
+  // 움직이는 마디(A)마다, 그 아래 안 움직이는 조각들을 재질별로 한 덩어리로 합친다 (그리는 횟수 70→15쯤)
+  function bake(A){const AS=new Set(A),m4=new E.Matrix4();
+    for(const nd of A){const by=new Map();
+      const walk=(o,M)=>{for(const c of [...o.children]){if(AS.has(c))continue;c.updateMatrix();const cm=new E.Matrix4().multiplyMatrices(M,c.matrix);if(c.isMesh&&!c.children.length){const k=c.material.uuid;if(!by.has(k))by.set(k,{m:c.material,L:[]});by.get(k).L.push([c,cm])}else if(!c.isSprite)walk(c,cm)}};
+      walk(nd,new E.Matrix4());
+      for(const{m,L}of by.values()){if(L.length<2)continue;let nv=0,ni=0;for(const[c]of L){const g=c.geometry;nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count}
+        const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),uv=new Float32Array(nv*2),idx=new(nv>65535?Uint32Array:Uint16Array)(ni);let vo=0,io=0;
+        for(const[c,cm]of L){const g=c.geometry.clone();g.applyMatrix4(cm);const P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv;pos.set(P.array,vo*3);if(N)nor.set(N.array,vo*3);if(U)uv.set(U.array,vo*2);
+          if(g.index)for(let i=0;i<g.index.count;i++)idx[io++]=g.index.array[i]+vo;else for(let i=0;i<P.count;i++)idx[io++]=i+vo;vo+=P.count;g.dispose();
+          c.parent.remove(c);if(!c.geometry.userData.keep)c.geometry.dispose()}
+        const g=new E.BufferGeometry();g.setAttribute('position',new E.BufferAttribute(pos,3));g.setAttribute('normal',new E.BufferAttribute(nor,3));g.setAttribute('uv',new E.BufferAttribute(uv,2));g.setIndex(new E.BufferAttribute(idx,1));g.computeBoundingSphere();
+        nd.add(new E.Mesh(g,m))}}}
   function zMesh(z){const k=z.k,h=Math.imul(z.id+1,2654435761)>>>0,sk=k==='b'?'#5f6e52':SKIN[h%5],shc=k==='t'?'#4a3a5a':k==='b'?'#2a1f24':SHIRT[(h>>>3)%7],crawl=k==='w'&&h%5===0;
     const ss=skinSet(sk),skin=new E.MeshStandardMaterial({map:ss.map,normalMap:ss.nrm,normalScale:new E.Vector2(1.2,1.2),roughness:.62,metalness:0});
     const shirt=new E.MeshStandardMaterial({map:ragT(shc),alphaTest:.5,side:E.DoubleSide,roughness:1}),pants=new E.MeshStandardMaterial({map:ragT(['#2e2a26','#3a3226','#25282e','#3a4458'][(h>>>6)%4]),alphaTest:.5,side:E.DoubleSide,roughness:1});
@@ -592,10 +606,10 @@ const R3=(()=>{let E,R=null,SC,CAM,cv3,ok=0,bad=0,root=null,hemi,moon,flash_,exi
       const hd=new E.Group;hd.position.x=.43;el.add(hd);const pm=mesh(new E.SphereGeometry(.05,10,8),skin,0,0,0);pm.scale.set(1,.55,1.1);hd.add(pm);
       for(let f=-1.5;f<=1.5;f++){const fg=new E.Group;fg.position.set(.04,-.005,f*.022);fg.rotation.z=-.35-Math.abs(f)*.1;hd.add(fg);fg.add(capX(.01,.05,skin,.035,0,0));fg.add(mesh(new E.ConeGeometry(.008,.04,4),nail,.085,0,0).rotateZ(-Math.PI/2))}arms.push([sh_,el])}
     if(k==='b'){for(let j=0;j<5;j++)head.add(mesh(new E.ConeGeometry(.035,.15,5),L('#b8902a',{metalness:.85,roughness:.3}),Math.cos(j*1.256)*.11,.28,Math.sin(j*1.256)*.11));for(let j=0;j<5;j++)torso.add(mesh(new E.ConeGeometry(.04,.26,5),bone,-.14,.45+j*.05,(j-2)*.12).rotateZ(1.3))}
-    const s=ZT[k].sc;G.scale.set(s,s,s);G.traverse(o=>{if(o.isMesh)o.castShadow=true});G.userData={body,legs,arms,torso,neck,head,jaw,skin,shirt,lean,crawl,eyes,tw:0,ta:0,ph0:(h%600)/100,ln:0,fl:0};root.add(G);return G}
+    const s=ZT[k].sc;G.scale.set(s,s,s);bake([G,body,torso,neck,head,jaw,...legs.flat(),...arms.flat()]);const ms=[];G.traverse(o=>{if(o.isMesh){o.castShadow=true;ms.push(o)}});G.userData={ms,sh:1,body,legs,arms,torso,neck,head,jaw,skin,shirt,lean,crawl,eyes,tw:0,ta:0,ph0:(h%600)/100,ln:0,fl:0};root.add(G);return G}
   function animZ(m,z,dt,near){const u=m.userData,ph=(z.ph||0)+u.ph0,run=z.k==='r',w=z.aw?1:.35,sw=Math.sin(ph)*(run?.9:.55)*w;
     u.ln+=((near?1:0)-u.ln)*Math.min(1,dt*(near?9:3));if(z.hit)u.fl=1;u.fl=Math.max(0,u.fl-dt*6);
-    if(u.crawl){u.body.rotation.z=1.25;u.body.position.y=-.55+Math.abs(Math.sin(ph))*.03;u.legs.forEach(([a,b],i)=>{a.rotation.z=.3+Math.sin(ph+i)*.2;b.rotation.z=-.2});
+    if(u.crawl){u.body.rotation.z=1.25;u.body.position.y=-.1+Math.abs(Math.sin(ph))*.03;u.legs.forEach(([a,b],i)=>{a.rotation.z=.3+Math.sin(ph+i)*.2;b.rotation.z=-.2});
       u.arms.forEach(([sh_,el],i)=>{const q=Math.sin(ph*1.2+i*Math.PI);sh_.rotation.z=-1.1+q*.5;sh_.rotation.y=(i?1:-1)*.3;el.rotation.z=.4-q*.3});u.neck.rotation.z=-1.1+Math.sin(T*3)*.08;u.jaw.rotation.z=-(.2+.35*Math.abs(Math.sin(T*(near?16:3)+u.ph0)));return}
     u.legs[0][0].rotation.z=sw;u.legs[1][0].rotation.z=-sw*(run?1:.6);u.legs[0][1].rotation.z=-Math.max(0,-Math.sin(ph))*.8*w;u.legs[1][1].rotation.z=-Math.max(0,Math.sin(ph))*.5*w;
     u.torso.rotation.x=Math.sin(ph)*.08;u.torso.rotation.z=-u.lean-u.ln*.35+Math.abs(Math.sin(ph))*.05+u.fl*.5;
@@ -627,15 +641,15 @@ const R3=(()=>{let E,R=null,SC,CAM,cv3,ok=0,bad=0,root=null,hemi,moon,flash_,exi
       m.position.set(q.x,q.dead?-.2:0,q.z);m.visible=q.id!==myId||!!q.dead;m.rotation.y=-q.a;m.rotation.z=q.dead?-1.4:0}
     for(const[id,m]of cats)if(!seenC.has(id)){root.remove(m);cats.delete(id)}
     // 좀비 (멀리 있는 건 그리지 않음)
-    const sz=new Set();for(const z of V.Z.values()){sz.add(z.id);let m=zs.get(z.id);if(!m){m=zMesh(z);zs.set(z.id,m)}m.visible=Math.hypot(z.x-p.x,z.z-p.z)<26;if(!m.visible)continue;
+    const sz=new Set();for(const z of V.Z.values()){sz.add(z.id);let m=zs.get(z.id);if(!m){m=zMesh(z);zs.set(z.id,m)}const zd=Math.hypot(z.x-p.x,z.z-p.z);m.visible=zd<20;if(!m.visible)continue;{const u=m.userData,w=zd<9?1:0;if(u.sh!==w){u.sh=w;for(const o of u.ms)o.castShadow=!!w}}
       m.position.set(z.x,0,z.z);m.rotation.y=-z.a;let nr=1e9;for(const q of all)if(!q.dead)nr=Math.min(nr,Math.hypot(q.x-z.x,q.z-z.z));animZ(m,z,dt,nr<2.2*ZT[z.k].sc);
       const u=m.userData,hc=z.hit?'#ff2020':'#000000';u.skin.emissive.set(hc);u.skin.emissiveIntensity=z.hit?.7:0;u.shirt.emissive.set(hc);u.shirt.emissiveIntensity=z.hit?.5:0}
     // 물렸을 때 그 좀비가 확 덤벼든다
     if(HIT&&HIT.t<.4){let bz=null,bd=4;for(const z of V.Z.values()){const d=Math.hypot(z.x-p.x,z.z-p.z);if(d<bd){bd=d;bz=z}}const m=bz&&zs.get(bz.id);if(m){const q=Math.sin(Math.min(1,HIT.t/.4)*Math.PI)*.5;m.position.x+=(p.x-bz.x)/bd*q;m.position.z+=(p.z-bz.z)/bd*q;m.userData.ln=1}}
     for(const[id,m]of zs)if(!sz.has(id)){zs.delete(id);m.userData.skin.emissiveIntensity=0;dead.push({m,t:0})}
     // 쓰러지는 좀비: 뒤로 넘어가 바닥으로 꺼진다
-    for(let i=dead.length-1;i>=0;i--){const d=dead[i];d.t+=dt;const u=d.m.userData;u.body.rotation.z=Math.min(1.45,d.t*d.t*9);u.body.position.y=d.t<.7?0:-(d.t-.7)*.8;u.jaw.rotation.z=-.5;if(d.t>2){root.remove(d.m);dead.splice(i,1)}}
-    const si=new Set();for(const it of V.I){si.add(it.id);let m=its.get(it.id);if(!m){m=itMesh(it.k);its.set(it.id,m)}m.position.set(it.x,Math.sin(T*3+it.id)*.08,it.z);m.rotation.y=T*1.2}for(const[id,m]of its)if(!si.has(id)){root.remove(m);its.delete(id)}
+    for(let i=dead.length-1;i>=0;i--){const d=dead[i];d.t+=dt;const u=d.m.userData;u.body.rotation.z=Math.min(1.45,d.t*d.t*9);u.body.position.y=d.t<.7?0:-(d.t-.7)*.8;u.jaw.rotation.z=-.5;if(d.t>2){root.remove(d.m);free(d.m);dead.splice(i,1)}}
+    const si=new Set();for(const it of V.I){si.add(it.id);let m=its.get(it.id);if(!m){m=itMesh(it.k);its.set(it.id,m)}m.position.set(it.x,Math.sin(T*3+it.id)*.08,it.z);m.rotation.y=T*1.2}for(const[id,m]of its)if(!si.has(id)){root.remove(m);free(m);its.delete(id)}
     const open=!V.boss,eu=exitG.userData,ec=open?'#5fff8a':'#ff3a3a';eu.ring.material.color.set(ec);eu.beam.material.color.set(ec);eu.el.color.set(ec);eu.beam.material.opacity=open?.2+.08*Math.sin(T*5):.1;
     // 깜빡이는 등: 내 가까이 셋만 진짜로 비춘다
     const near=lamps.map(l=>[Math.hypot(l.x-p.x,l.z-p.z),l]).sort((a,b)=>a[0]-b[0]).slice(0,3);
