@@ -231,7 +231,7 @@
   "src": "cat-zombie",
   "img": "zombie.png",
   "name": "냥냥 좀비 3D",
-  "desc": "1인칭으로 좀비 미로 탈출! 10단계, 6명까지 같이",
+  "desc": "손전등 하나로 어두운 좀비 미로를 탈출! 1인칭, 10단계, 6명까지 같이",
   "land": true,
   "port": 47775,
   "hello": "NYANGZOMBIE",
