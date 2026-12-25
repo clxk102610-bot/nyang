@@ -107,6 +107,27 @@
    "add": 0,
    "head": "최고 ",
    "tail": "m"
+  },
+  "hide": true
+ },
+ {
+  "file": "run3d.html",
+  "src": "cat-run3d",
+  "img": "run3d.png",
+  "name": "냥냥 달리기 3D",
+  "desc": "앞으로 달려 산 넘어 우주까지! 6명까지 같이 경주",
+  "land": false,
+  "port": 47765,
+  "hello": "NYANGRUN3D",
+  "ver": 1,
+  "rec": {
+   "keys": [
+    "catrun.best.mild",
+    "catrun.best.hot"
+   ],
+   "add": 0,
+   "head": "최고 ",
+   "tail": "m"
   }
  },
  {

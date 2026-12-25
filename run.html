@@ -772,10 +772,10 @@ function lobby(){const L=[...NET.P.values()].sort((a,b)=>a.id-b.id);
 const lob=()=>cast({lob:[...NET.P.values()].map(q=>[q.id,q.cat,q.md,q.win]),busy:NET.busy});
 function hostGo(){if(NET.P.size<2||NET.busy)return;const seed=Math.floor(Math.random()*1e9);NET.busy=1;for(const q of NET.P.values())Object.assign(q,{in:1,i:0,x:0,y:0,s:0,d:0,v:0});const ids=[...NET.P.keys()];cast({go:seed,ids});raceGo(seed,ids)}
 function raceGo(seed,ids){wake();for(const q of NET.P.values())Object.assign(q,{in:ids.includes(q.id)?1:0,i:0,x:0,vx:0,y:0,s:0,d:0,v:0,fd:0});fresh(seed);RC={cd:3.6,n:4,paw:0,end:0,t:0,ls:'',rank:[]};$('num').textContent='0m';hudF();show('play')}
-function mine(now){const s=Math.round(w.x)+','+Math.round(w.y)+','+(w.dead?1:0);if(s===RC.ls)return;RC.ls=s;send({i:w.i,x:Math.round(w.x),y:Math.round(w.y),s:w.sl?1:0,d:w.dead?1:0,v:w.fever>0?1:0})}
+function mine(now){const s=Math.round(w.x)+','+Math.round(w.y)+','+Math.round(w.lx||0)+','+(w.dead?1:0);if(s===RC.ls)return;RC.ls=s;send({i:w.i,x:Math.round(w.x),y:Math.round(w.y),l:Math.round(w.lx||0),s:w.sl>0?1:0,d:w.dead?1:0,v:w.fever>0?1:0})}
 const order=()=>[...NET.P.values()].filter(q=>q.in).sort((a,b)=>b.i-a.i||b.x-a.x||a.d-b.d||a.id-b.id);
 function raceTick(dt){if(RC.cd>0){const n=Math.ceil(RC.cd-.6);RC.cd-=dt;if(n!==RC.n&&n>0){RC.n=n;say(String(n),900);tone(440,440,.15,'square',.07)}if(RC.cd<=.6&&RC.n!==0){RC.n=0;RC.cd=0;w.go=true;say('출발!',700);tone(880,880,.3,'square',.08)}}
-  if((RC.t+=dt)>.06){RC.t=0;if(!w.dead)mine();if(NET.role===1){if(NET.dirty){NET.dirty=0;cast({r:order().map(q=>[q.id,q.i,q.x|0,q.y|0,q.s,q.d,q.v])})}judge()}if(st==='net'&&!RC.end)waitSheet()}}
+  if((RC.t+=dt)>.06){RC.t=0;if(!w.dead)mine();if(NET.role===1){if(NET.dirty){NET.dirty=0;cast({r:order().map(q=>[q.id,q.i,q.x|0,q.y|0,q.s,q.d,q.v,q.l|0])})}judge()}if(st==='net'&&!RC.end)waitSheet()}}
 // 모두 떨어졌거나, 혼자 남은 고양이가 이미 1등이면 끝
 function judge(){if(RC.end)return;const L=order(),A=L.filter(q=>!q.d);if(!A.length||(A.length===1&&(L.length===1||L[0]===A[0]&&L[0].i>L[1].i))){const s=L.map(q=>[q.id,q.i]);const top=L.filter(q=>q.i===L[0].i);for(const q of top)q.win++;NET.busy=0;cast({end:s});lob();finish(s)}}
 function finish(s){if(!RC||RC.end)return;RC.end=1;for(const[id,i]of s){const q=NET.P.get(id);if(q){q.i=i}}if(!w.dead){w.dead='end';bank()}
@@ -784,7 +784,7 @@ function finish(s){if(!RC||RC.end)return;RC.end=1;for(const[id,i]of s){const q=N
 function waitSheet(){const L=order(),k=L.map(q=>q.id+':'+q.i+q.d).join();if(RC.wk===k&&st==='net')return;RC.wk=k;sheet('나는 '+nf(w.i)+'m!','남은 친구를 응원해요. 다 끝나면 결과가 나와요.',L.map((q,n)=>[q,(n+1)+'등 · '+pn(q)+(q.d?' (멈춤)':' 달리는 중'),nf(q.i)+'m']),[out_])}
 function recv(id,o){const q=NET.P.get(id);if(!q)return; // 방장이 받는 말
   if(typeof o.cat==='number'){q.cat=CATS[o.cat]?o.cat:0;q.md=o.md==='hot'?'hot':'mild';lob();if(st==='net'&&!RC)lobby()}
-  if(typeof o.i==='number'&&q.in&&NET.busy&&!q.d){q.i=Math.max(q.i,esc(o.i));q.x=Math.max(0,Math.min(1e8,+o.x||0));q.y=Math.max(-600,Math.min(3000,+o.y||0));q.s=o.s?1:0;q.d=o.d?1:0;q.v=o.v?1:0;NET.dirty=1}
+  if(typeof o.i==='number'&&q.in&&NET.busy&&!q.d){q.i=Math.max(q.i,esc(o.i));q.x=Math.max(0,Math.min(1e8,+o.x||0));q.y=Math.max(-600,Math.min(3000,+o.y||0));q.l=Math.max(-200,Math.min(200,+o.l||0));q.s=o.s?1:0;q.d=o.d?1:0;q.v=o.v?1:0;NET.dirty=1}
   if(o.can&&NET.busy){cast({paw:id});if(id!==0)paw(id)}}
 function paw(id){if(!RC||id===NET.id||w.dead||RC.cd>0)return;RC.paw=2;RC.ps=[...Array(5)].map(()=>[Math.random(),Math.random(),Math.random()*1.4-.7]);const q=NET.P.get(id);say(q?pn(q)+'의 발도장 방해!':'발도장 방해!',1200);tone(300,160,.25,'triangle',.15)}
 window.onNet=(id,s)=>{if(!NET.role)return;
@@ -797,7 +797,7 @@ window.onNet=(id,s)=>{if(!NET.role)return;
   if(typeof o.you==='number'){NET.id=o.you;send({cat:me,md})}
   if(o.lob){const n=new Map();for(const[id,cat,m,win]of o.lob)n.set(id,Object.assign(NET.P.get(id)||{i:0,x:0,vx:0,y:0,s:0,d:1,v:0,in:0},{id,cat:CATS[cat]?cat:0,md:m,win}));NET.P=n;NET.busy=o.busy;if(st==='net'&&!RC&&!$('nl').hold)lobby()}
   if(typeof o.go==='number'&&o.ids){NET.busy=1;if(o.ids.includes(NET.id))raceGo(o.go,o.ids)}
-  if(o.r)for(const[id,i,x,y,s,d,v]of o.r){const q=NET.P.get(id);if(q&&id!==NET.id)Object.assign(q,{i:esc(i),x:Math.max(0,Math.min(1e8,+x||0)),y:Math.max(-600,Math.min(3000,+y||0)),s:s?1:0,d:d?1:0,v:v?1:0});else if(q)q.i=w.i,q.d=w.dead?1:0}
+  if(o.r)for(const[id,i,x,y,s,d,v,l]of o.r){const q=NET.P.get(id);if(q&&id!==NET.id)Object.assign(q,{i:esc(i),x:Math.max(0,Math.min(1e8,+x||0)),y:Math.max(-600,Math.min(3000,+y||0)),s:s?1:0,d:d?1:0,v:v?1:0,l:Math.max(-200,Math.min(200,+l||0))});else if(q)q.i=w.i,q.d=w.dead?1:0}
   if(typeof o.paw==='number')paw(o.paw);if(o.end)finish(o.end)};
 // 옆에서 뛰는 친구들. 화면 밖이면 가장자리에 몇 m 차이인지
 function rivals(dt){let n=0;for(const q of NET.P.values()){if(q.id===NET.id||!q.in)continue;n++;q.vx=(q.vx||0)+((q.x||0)-(q.vx||0))*(1-Math.exp(-dt*12));q.vy_=(q.vy_||0)+((q.y||0)-(q.vy_||0))*(1-Math.exp(-dt*18));if(q.d)q.fd=(q.fd||0)+dt;else q.fd=0;
