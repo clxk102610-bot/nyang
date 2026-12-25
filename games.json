@@ -227,6 +227,24 @@
   }
  },
  {
+  "file": "zombie.html",
+  "src": "cat-zombie",
+  "img": "zombie.png",
+  "name": "냥냥 좀비 3D",
+  "desc": "총을 들고 좀비 미로 탈출! 10단계, 6명까지 같이",
+  "land": true,
+  "port": 47775,
+  "hello": "NYANGZOMBIE",
+  "ver": 1,
+  "rec": {
+   "keys": [
+    "catzombie.best"
+   ],
+   "add": 0,
+   "tail": "단계까지 열렸어요"
+  }
+ },
+ {
   "file": "card.html",
   "src": "cat-card",
   "img": "card.png",
