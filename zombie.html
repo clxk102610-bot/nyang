@@ -261,7 +261,7 @@ function stage(n,ids,cats){const M=maze(n);G={df:DF,n,M,P:new Map(),Z:[],I:M.ite
 function addZ(k,x,z){const T=ZT[k],big=G.n===10&&k==='b'?2:1,np=Math.max(1,G.P.size),hp=Math.round(T.hp*big*DIFF[G.df].hp*(k==='b'?1+.6*(np-1):1+.15*(np-1)));const o={id:G.zid++,k,x,z,hp,max:hp,cd:0,a:Math.random()*6.28,aw:k==='b'?0:0,ph:Math.random()*6,wt:0};G.Z.push(o);return o}
 const bossAlive=()=>G.Z.some(z=>z.k==='b');
 /** 고양이 한 마리가 쏜다: 맞힌 곳들을 fx에 남긴다 */
-function shoot(p){const W_=WP[p.wp];p.cd=1/W_.rate;for(let k=0;k<W_.pel;k++){const a=p.a+(Math.random()-.5)*2*W_.sp,c=Math.cos(a),s=Math.sin(a),x0=p.x+c*.6,z0=p.z+s*.6,wd=rayWall(G.M,x0,z0,a,W_.rng);
+function shoot(p){const W_=WP[p.wp];p.cd=1/W_.rate;for(const z of G.Z)if(!z.aw&&Math.abs(z.x-p.x)+Math.abs(z.z-p.z)<12)z.aw=1;for(let k=0;k<W_.pel;k++){const a=p.a+(Math.random()-.5)*2*W_.sp,c=Math.cos(a),s=Math.sin(a),x0=p.x+c*.6,z0=p.z+s*.6,wd=rayWall(G.M,x0,z0,a,W_.rng);
     const hits=[];for(const z of G.Z){const dx=z.x-x0,dz=z.z-z0,t=dx*c+dz*s;if(t<0||t>wd)continue;const pr=Math.abs(dx*s-dz*c);if(pr<ZT[z.k].r*ZT[z.k].sc*.75+.15)hits.push([t,z])}
     hits.sort((a,b)=>a[0]-b[0]);let end=wd;const L=W_.pierce?hits:hits.slice(0,1);for(const[t,z]of L){hurtZ(z,W_.dmg,p.id);if(!W_.pierce)end=t}
     G.fx.push(['s',+x0.toFixed(1),+z0.toFixed(1),+(x0+c*end).toFixed(1),+(z0+s*end).toFixed(1),p.wp])}}
@@ -278,10 +278,13 @@ function sim(dt){if(!G)return;G.t+=dt;const M=G.M,alive=[...G.P.values()].filter
   const D=G.D,sp=1+.04*G.n;
   for(const z of G.Z){if(z.gone)continue;const T=ZT[z.k];if(z.hit>0)z.hit-=dt;z.cd-=dt;
     let tg=null,td=1e9;for(const p of alive){const d=Math.hypot(p.x-z.x,p.z-z.z);if(d<td){td=d;tg=p}}if(!tg)break;
-    const ti=Math.floor(z.z/TS)*M.W+Math.floor(z.x/TS),dd=D?D[ti]:-1;if(!z.aw&&((dd>=0&&dd<=6)||td<8))z.aw=1;
+    const ti=Math.floor(z.z/TS)*M.W+Math.floor(z.x/TS),dd=D?D[ti]:-1;if(!z.aw&&((dd>=0&&dd<=8)||td<10&&los(M,z.x,z.z,tg.x,tg.z)||td<5))z.aw=1;
     let vx=0,vz=0;if(z.aw){if(td<11&&los(M,z.x,z.z,tg.x,tg.z)){vx=(tg.x-z.x)/td;vz=(tg.z-z.z)/td}
       else if(dd>0){let best=ti;for(const j of[ti+1,ti-1,ti+M.W,ti-M.W])if(D[j]>=0&&D[j]<D[best])best=j;const bx=(best%M.W+.5)*TS,bz=(Math.floor(best/M.W)+.5)*TS,l=Math.hypot(bx-z.x,bz-z.z)||1;vx=(bx-z.x)/l;vz=(bz-z.z)/l}}
-    else{z.wt-=dt;if(z.wt<=0){z.wt=2+Math.random()*3;z.a=Math.random()*6.28}vx=Math.cos(z.a)*.3;vz=Math.sin(z.a)*.3}
+    else{z.wt-=dt;if(dd>0&&dd<=18&&D){let best=ti;for(const j of[ti+1,ti-1,ti+M.W,ti-M.W])if(D[j]>=0&&D[j]<D[best])best=j;const bx=(best%M.W+.5)*TS,bz=(Math.floor(best/M.W)+.5)*TS,l=Math.hypot(bx-z.x,bz-z.z)||1;vx=(bx-z.x)/l*.45;vz=(bz-z.z)/l*.45}
+      else{if(z.wt<=0){z.wt=1.5+Math.random()*2.5;z.a=Math.random()*6.28}vx=Math.cos(z.a)*.5;vz=Math.sin(z.a)*.5}}
+    // 막혀서 멈췄으면 옆으로 비켜 나간다
+    if(z.us>0){z.us-=dt;vx=Math.cos(z.ua);vz=Math.sin(z.ua)}else if(vx||vz){z.sc_=(z.sc_||0)+dt;if(z.sc_>.7){const mv=Math.hypot(z.x-(z.lx??z.x),z.z-(z.lz??z.z));if(mv<.25*Math.max(.4,Math.hypot(vx,vz))){z.us=.5+Math.random()*.4;z.ua=Math.atan2(vz,vx)+(Math.random()<.5?1:-1)*(1.2+Math.random()*.8);if(!z.aw)z.wt=0}z.sc_=0;z.lx=z.x;z.lz=z.z}}
     if(td<T.r*T.sc*.6+PR+.35){vx=vz=0;if(z.cd<=0){z.cd=.9;tg.hp-=Math.round(T.dmg*DIFF[G.df].dmg);G.fx.push(['b',tg.id]);if(tg.hp<=0){tg.hp=0;tg.dead=1;tg.rt=10;G.fx.push(['d',tg.id])}}}
     const v=T.sp*sp*DIFF[G.df].sp*dt;if(vx||vz){z.a=Math.atan2(vz,vx);move(M,z,vx*v,vz*v,ZR*Math.min(1.2,T.sc))}z.ph+=dt*T.sp*DIFF[G.df].sp*4}
   // 서로 밀기
@@ -523,37 +526,64 @@ const R3=(()=>{let E,R=null,SC,CAM,cv3,ok=0,bad=0,root=null,hemi,moon,flash_,exi
     const b=mesh(new E.SphereGeometry(.42,14,10),fur,-.05,.55,0);b.scale.set(1.25,.9,1);G.add(b);G.add(mesh(new E.SphereGeometry(.37,14,10),fur,.32,1.02,0));
     for(const s of[-1,1]){G.add(mesh(new E.ConeGeometry(.13,.28,4),fur,.3,1.38,s*.2));G.add(mesh(new E.SphereGeometry(.06,6,5),dk,.64,1.07,s*.13))}
     G.add(mesh(new E.BoxGeometry(.7,.16,.16),L('#3a3f4a'),.6,.6,.38));G.traverse(o=>{if(o.isMesh)o.castShadow=true});root.add(G);return G}
-  // ── 좀비: 썩은 피부, 움푹 꺼진 눈구멍 속 빛나는 눈, 찢어진 입, 드러난 갈비뼈, 긴 손톱. 일부는 기어 온다
-  const SKIN=['#6f7a5e','#7a7a6c','#6a7466','#5e6a58','#7c7462'],SHIRT=['#3e4c66','#5a3a3a','#4a4a4a','#6a5a3a','#34402f','#5a4a5a'];
-  const rotT=sk=>TX['r'+sk]||(TX['r'+sk]=tex(128,128,(c,w,h)=>{const r=rng(sk.charCodeAt(1)*7+sk.charCodeAt(3)*3);c.fillStyle=sk;c.fillRect(0,0,w,h);
-    for(let i=0;i<120;i++){c.fillStyle=`rgba(${r()<.5?'30,25,20':'150,160,120'},${r()*.3})`;c.beginPath();c.arc(r()*w,r()*h,1+r()*7,0,TAU);c.fill()}
-    c.lineWidth=1.2;for(let i=0;i<14;i++){c.strokeStyle=`rgba(${60+r()*40},20,${50+r()*40},.55)`;let x=r()*w,y=r()*h;c.beginPath();c.moveTo(x,y);for(let k=0;k<6;k++){x+=(r()-.5)*18;y+=(r()-.5)*18;c.lineTo(x,y)}c.stroke()}
-    for(let i=0;i<4;i++){const x=r()*w,y=r()*h,rr=4+r()*9;const g2=c.createRadialGradient(x,y,0,x,y,rr*1.6);g2.addColorStop(0,'#2a0606');g2.addColorStop(.5,'#6a1010');g2.addColorStop(1,'rgba(90,20,20,0)');c.fillStyle=g2;c.beginPath();c.arc(x,y,rr*1.6,0,TAU);c.fill()}},1));
-  function zMesh(z){const k=z.k,h=Math.imul(z.id+1,2654435761)>>>0,sk=k==='b'?'#55684a':SKIN[h%5],shc=k==='t'?'#4a3a5a':k==='b'?'#2a1f24':SHIRT[(h>>>3)%6],crawl=k==='w'&&h%5===0;
-    const skin=new E.MeshStandardMaterial({map:rotT(sk),bumpMap:rotT(sk),bumpScale:2,roughness:.75}),shirt=new E.MeshStandardMaterial({map:clothT(shc),roughness:1}),pants=L(['#2e2a26','#3a3226','#25282e'][(h>>>6)%3],{roughness:1});
-    const bone=L('#cfc4a2',{roughness:.6}),dark=new E.MeshBasicMaterial({color:'#050202'}),gore=L('#4a0808',{roughness:.4}),tooth=L('#d8cc98',{roughness:.4}),claw=L('#2a2418',{roughness:.5}),hair=L('#141210');
-    const G=new E.Group,body=new E.Group;G.add(body);const lean=k==='r'?.55:k==='t'?.15:.32;
-    const legs=[];for(const s of[-1,1]){const th_=new E.Group;th_.position.set(0,.85,s*.14);th_.add(mesh(new E.BoxGeometry(.15,.45,.15),pants,0,-.22,0));const kn=new E.Group;kn.position.y=-.43;th_.add(kn);
-      if(!(crawl&&s>0)){kn.add(mesh(new E.BoxGeometry(.12,.44,.12),pants,0,-.21,0));kn.add(mesh(new E.BoxGeometry(.24,.08,.15),L('#1e1a18'),.05,-.43,0))}else kn.add(mesh(new E.BoxGeometry(.13,.08,.13),gore,0,-.02,0));body.add(th_);legs.push([th_,kn])}
+  // ── 좀비 (실사풍): 깎아 만든 얼굴(눈구멍·광대·코·벌린 입), 둥근 팔다리, 울퉁불퉁한 피부, 찢어진 옷, 젖은 상처
+  const SKIN=['#7d8670','#8a8678','#6f7a68','#7a8070','#857a68'],SHIRT=['#3e4c66','#5a3a3a','#4a4a4a','#6a5a3a','#34402f','#5a4a5a','#7a7468'];
+  // 높이 지도 → 노멀맵 (손전등에 울퉁불퉁하게 보이게)
+  function nrmFrom(k,str){const w=k.width,h=k.height,d=k.getContext('2d').getImageData(0,0,w,h).data,o=document.createElement('canvas');o.width=w;o.height=h;const c=o.getContext('2d'),id=c.createImageData(w,h),q=id.data,H=(x,y)=>d[(((y+h)%h)*w+((x+w)%w))*4]/255;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=(H(x+1,y)-H(x-1,y))*str,dy=(H(x,y+1)-H(x,y-1))*str,l=Math.hypot(dx,dy,1),i=(y*w+x)*4;q[i]=(-dx/l*.5+.5)*255;q[i+1]=(dy/l*.5+.5)*255;q[i+2]=(1/l*.5+.5)*255;q[i+3]=255}c.putImageData(id,0,0);const t=new E.CanvasTexture(o);t.wrapS=t.wrapT=E.RepeatWrapping;return t}
+  function skinSet(sk){if(TX['k'+sk])return TX['k'+sk];const r=rng(sk.charCodeAt(1)*7+sk.charCodeAt(3)*3),W=256;
+    const hc=document.createElement('canvas');hc.width=hc.height=W;const hx=hc.getContext('2d');hx.fillStyle='#808080';hx.fillRect(0,0,W,W);for(let i=0;i<900;i++){const v=r()<.5?40:200;hx.fillStyle=`rgba(${v},${v},${v},${.08+r()*.12})`;hx.beginPath();hx.arc(r()*W,r()*W,1+r()*6,0,TAU);hx.fill()}
+    hx.lineWidth=2;for(let i=0;i<26;i++){hx.strokeStyle='rgba(220,220,220,.35)';let x=r()*W,y=r()*W;hx.beginPath();hx.moveTo(x,y);for(let k=0;k<8;k++){x+=(r()-.5)*24;y+=(r()-.5)*24;hx.lineTo(x,y)}hx.stroke()}
+    for(let i=0;i<7;i++){hx.fillStyle='rgba(20,20,20,.6)';hx.beginPath();hx.ellipse(r()*W,r()*W,4+r()*12,3+r()*8,r()*3,0,TAU);hx.fill()}
+    const map=tex(W,W,(c)=>{c.fillStyle=sk;c.fillRect(0,0,W,W);
+      for(let i=0;i<60;i++){const x=r()*W,y=r()*W,rr=8+r()*30,g2=c.createRadialGradient(x,y,0,x,y,rr);const cl=r()<.35?'90,60,90':r()<.5?'120,130,80':'60,50,40';g2.addColorStop(0,`rgba(${cl},.35)`);g2.addColorStop(1,`rgba(${cl},0)`);c.fillStyle=g2;c.fillRect(x-rr,y-rr,rr*2,rr*2)}
+      c.drawImage(hc,0,0);c.globalCompositeOperation='multiply';c.fillStyle=sk;c.fillRect(0,0,W,W);c.globalCompositeOperation='source-over';
+      c.lineWidth=1.4;for(let i=0;i<30;i++){c.strokeStyle=`rgba(${70+r()*30},30,${70+r()*40},.5)`;let x=r()*W,y=r()*W;c.beginPath();c.moveTo(x,y);for(let k=0;k<7;k++){x+=(r()-.5)*20;y+=(r()-.5)*20;c.lineTo(x,y)}c.stroke()}
+      for(let i=0;i<3;i++){const x=r()*W,y=r()*W,rr=4+r()*7,g2=c.createRadialGradient(x,y,0,x,y,rr*1.8);g2.addColorStop(0,'#1a0303');g2.addColorStop(.45,'#5a0c0c');g2.addColorStop(1,'rgba(70,20,20,0)');c.fillStyle=g2;c.beginPath();c.arc(x,y,rr*1.8,0,TAU);c.fill()}},1);
+    return TX['k'+sk]={map,nrm:nrmFrom(hc,6)}}
+  // 찢어진 옷: 알파로 구멍과 너덜너덜한 밑단
+  const ragT=sh=>TX['g'+sh]||(TX['g'+sh]=tex(128,128,(c,w,h)=>{const r=rng(sh.charCodeAt(1)*31+sh.charCodeAt(3));c.fillStyle=sh;c.fillRect(0,0,w,h);
+    for(let y=0;y<h;y+=2){c.fillStyle=`rgba(0,0,0,${.05+r()*.06})`;c.fillRect(0,y,w,1)}for(let i=0;i<14;i++){c.fillStyle=`rgba(${r()<.2?'60,6,6':'30,22,14'},${.2+r()*.3})`;c.beginPath();c.ellipse(r()*w,r()*h,4+r()*16,3+r()*12,r()*3,0,TAU);c.fill()}
+    c.globalCompositeOperation='destination-out';for(let i=0;i<7;i++){c.beginPath();const x=r()*w,y=r()*h*.8,rr=3+r()*9;for(let k=0;k<9;k++){const a=k/9*TAU,q=rr*(.5+r());k?c.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q):c.moveTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}c.fill()}
+    c.beginPath();c.moveTo(0,h);for(let x=0;x<=w;x+=6)c.lineTo(x,h-4-r()*22);c.lineTo(w,h);c.fill();c.globalCompositeOperation='source-over'}));
+  // 얼굴: 공을 깎아 만든다 (앞이 +x)
+  function headGeo(seed){const g_=new E.SphereGeometry(.2,40,30),P=g_.attributes.position,v=new E.Vector3(),n=new E.Vector3(),r=rng(seed);
+    const F=[[[.78,.22,.36],-.045,.2],[[.78,.22,-.36],-.045,.2],[[.86,.38,.28],.016,.18],[[.86,.38,-.28],.016,.18],[[.74,-.1,.55],-.028,.22],[[.74,-.1,-.55],-.028,.22],[[.6,.05,.75],.02,.2],[[.6,.05,-.75],.02,.2],[[1,.04,0],.04,.11],[[.95,-.06,0],.03,.12],[[.88,-.42,0],-.04,.2],[[-.2,.9,0],.012,.6]];
+    for(const f of F){const c=new E.Vector3(...f[0]).normalize();f[0]=c}const nz=[];for(let i=0;i<8;i++)nz.push([new E.Vector3(r()-.5,r()-.5,r()-.5).normalize(),(r()-.5)*.012,.25+r()*.3]);
+    for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i);n.copy(v).normalize();let d=0;for(const[c,a,sg]of[...F,...nz]){const q=n.distanceTo(c)/sg;d+=a*Math.exp(-q*q)}
+      v.copy(n).multiplyScalar(.2+d);v.y*=1.06;v.z*=.9;if(v.y<-.08)v.x*=1-(-.08-v.y)*1.6;P.setXYZ(i,v.x,v.y,v.z)}g_.computeVertexNormals();return g_}
+  const capX=(r,l,m,x,y,z)=>{const o=new E.Mesh(new E.CapsuleGeometry(r,l,4,12),m);o.rotation.z=-Math.PI/2;o.position.set(x,y,z);return o};
+  const capY=(r,l,m,x,y,z)=>mesh(new E.CapsuleGeometry(r,l,4,12),m,x,y,z);
+  function zMesh(z){const k=z.k,h=Math.imul(z.id+1,2654435761)>>>0,sk=k==='b'?'#5f6e52':SKIN[h%5],shc=k==='t'?'#4a3a5a':k==='b'?'#2a1f24':SHIRT[(h>>>3)%7],crawl=k==='w'&&h%5===0;
+    const ss=skinSet(sk),skin=new E.MeshStandardMaterial({map:ss.map,normalMap:ss.nrm,normalScale:new E.Vector2(1.2,1.2),roughness:.62,metalness:0});
+    const shirt=new E.MeshStandardMaterial({map:ragT(shc),alphaTest:.5,side:E.DoubleSide,roughness:1}),pants=new E.MeshStandardMaterial({map:ragT(['#2e2a26','#3a3226','#25282e','#3a4458'][(h>>>6)%4]),alphaTest:.5,side:E.DoubleSide,roughness:1});
+    const wet=new E.MeshPhysicalMaterial({color:'#3a0505',roughness:.25,clearcoat:1,clearcoatRoughness:.15}),bone=L('#b8ab88',{roughness:.5}),dark=new E.MeshBasicMaterial({color:'#030101'}),tooth=L('#c8b880',{roughness:.35}),nail=L('#2a2216',{roughness:.4}),hair=L('#151210',{roughness:.9});
+    const eyeM=new E.MeshPhysicalMaterial({color:k==='b'?'#ff3a20':'#d8d4b8',roughness:.1,clearcoat:1,emissive:k==='b'?'#ff2000':'#5a5030',emissiveIntensity:k==='b'?.8:.35});
+    const G=new E.Group,body=new E.Group;G.add(body);const lean=k==='r'?.55:k==='t'?.15:.32,thin=k==='r'?.85:1;
+    const legs=[];for(const s of[-1,1]){const th_=new E.Group;th_.position.set(0,.85,s*.13);th_.add(capY(.075*thin,.32,skin,0,-.22,0));th_.add(mesh(new E.CylinderGeometry(.095,.085,.4,10,1,true),pants,0,-.2,0));const kn=new E.Group;kn.position.y=-.43;th_.add(kn);
+      if(!(crawl&&s>0)){kn.add(capY(.06*thin,.32,skin,0,-.21,0));if(h>>>(s>0?9:10)&1)kn.add(mesh(new E.CylinderGeometry(.08,.075,.3,10,1,true),pants,0,-.14,0));const ft=mesh(new E.BoxGeometry(.24,.07,.11),L('#1e1a18',{roughness:.7}),.05,-.43,0);kn.add(ft)}
+      else{kn.add(mesh(new E.SphereGeometry(.075,10,8),wet,0,-.02,0));kn.add(capY(.018,.06,bone,0,-.07,0))}body.add(th_);legs.push([th_,kn])}
     const torso=new E.Group;torso.position.y=.88;torso.rotation.z=-lean;body.add(torso);
-    if(k==='t'){const bl=mesh(new E.SphereGeometry(.42,14,10),shirt,.05,.38,0);bl.scale.set(1,1.1,1.1);torso.add(bl);torso.add(mesh(new E.SphereGeometry(.16,10,8),skin,.38,.4,.12))}
-    else{torso.add(mesh(new E.BoxGeometry(.26,.6,.44),shirt,0,.32,0));
-      // 찢어진 옷 사이 갈비뼈
-      torso.add(mesh(new E.BoxGeometry(.02,.22,.13),gore,.135,.3,-.12));for(let i=0;i<3;i++)torso.add(mesh(new E.BoxGeometry(.02,.018,.12),L('#9a8e72',{roughness:.7}),.146,.23+i*.06,-.12));}
-    torso.add(mesh(new E.BoxGeometry(.27,.1,.3),skin,.02,.62,0));
-    const neck=new E.Group;neck.position.set(.06,.7,0);torso.add(neck);neck.add(mesh(new E.CylinderGeometry(.06,.07,.16,6),skin,0,.06,0));const head=new E.Group;head.position.set(.05,.22,0);neck.add(head);
-    const hm=mesh(new E.IcosahedronGeometry(.2,2),skin);hm.scale.set(1.05,1.2,.86);head.add(hm);
-    head.add(mesh(new E.BoxGeometry(.08,.05,.26),skin,.16,.08,0));// 이마뼈
-    const eyes=[];for(const s of[-1,1]){const so=mesh(new E.SphereGeometry(.055,10,8),dark,.165,.02,s*.075);so.scale.set(.6,1,1);head.add(so);const pu=mesh(new E.SphereGeometry(.018,6,5),new E.MeshBasicMaterial({color:k==='b'?'#ff2a10':'#fff2a0'}),.2,.02,s*.075);head.add(pu);const e=new E.Sprite(EYE);e.scale.set(.13,.13,1);e.position.set(.21,.02,s*.075);head.add(e);eyes.push(e)}
-    head.add(mesh(new E.ConeGeometry(.025,.05,3),dark,.2,-.03,0).rotateZ(-Math.PI/2));
-    for(let i=0;i<5;i++)head.add(mesh(new E.BoxGeometry(.03,.04,.022),tooth,.19,-.085,-.08+i*.04));
-    head.add(mesh(new E.BoxGeometry(.04,.07,.2),dark,.17,-.115,0));
-    const jaw=new E.Group;jaw.position.set(.03,-.12,0);head.add(jaw);jaw.add(mesh(new E.BoxGeometry(.18,.06,.2),skin,.08,-.04,0));for(let i=0;i<5;i++)jaw.add(mesh(new E.BoxGeometry(.028,.035,.022),tooth,.16,-.005,-.08+i*.04));jaw.add(mesh(new E.BoxGeometry(.05,.04,.12),gore,.17,-.06,0));
-    if(k!=='b')for(let i=0;i<9;i++){const l=.12+((h>>>i)&7)*.03,hr=mesh(new E.BoxGeometry(.02,l,.02),hair,-.06+((i*37)%10)*.012,.12-l/2,-.14+i*.035);hr.rotation.x=(i-4)*.06;head.add(hr)}
-    const arms=[];for(const s of[-1,1]){const sh_=new E.Group;sh_.position.set(.05,.55,s*.26);torso.add(sh_);sh_.add(mesh(new E.BoxGeometry(.42,.1,.1),k==='t'?skin:shirt,.2,0,0));const el=new E.Group;el.position.x=.4;sh_.add(el);el.add(mesh(new E.BoxGeometry(.42,.075,.075),skin,.2,0,0));
-      const hd=new E.Group;hd.position.x=.43;el.add(hd);hd.add(mesh(new E.BoxGeometry(.09,.05,.11),skin,0,0,0));for(let f=-1;f<=1;f++){const c=mesh(new E.ConeGeometry(.012,.12,4),claw,.1,-.01,f*.035);c.rotation.z=-Math.PI/2-.3;hd.add(c)}arms.push([sh_,el])}
-    if(k==='b'){for(let j=0;j<5;j++)head.add(mesh(new E.ConeGeometry(.04,.16,4),L('#c9a12a',{metalness:.8,roughness:.3}),Math.cos(j*1.256)*.12,.28,Math.sin(j*1.256)*.12));for(let j=0;j<4;j++)torso.add(mesh(new E.ConeGeometry(.05,.25,4),bone,-.1,.5+j*.05,(j-1.5)*.15).rotateZ(1.2))}
-    const s=ZT[k].sc;G.scale.set(s,s,s);G.traverse(o=>{if(o.isMesh)o.castShadow=true});G.userData={body,legs,arms,torso,neck,head,jaw,skin,shirt,lean,crawl,eyes,tw:0,ta:0,jt:0,ph0:(h%600)/100,ln:0,fl:0};root.add(G);return G}
+    if(k==='t'){const bl=mesh(new E.SphereGeometry(.42,24,18),skin,.05,.38,0);bl.scale.set(1,1.1,1.1);torso.add(bl);torso.add(mesh(new E.CylinderGeometry(.44,.46,.5,18,1,true),shirt,.04,.34,0));torso.add(mesh(new E.SphereGeometry(.13,12,10),wet,.4,.42,.12))}
+    else{const ch=capY(.16*thin,.32,skin,0,.33,0);ch.scale.set(.85,1,1.35);torso.add(ch);const sh=mesh(new E.CylinderGeometry(.205*thin,.19*thin,.58,16,1,true),shirt,0,.3,0);sh.scale.set(.88,1,1.32);torso.add(sh);
+      // 옷 구멍 사이 상처와 갈비뼈
+      torso.add(mesh(new E.SphereGeometry(.07,10,8),wet,.125,.28,-.1).scale.set(.4,1.3,1));for(let i=0;i<3;i++)torso.add(capX(.009,.07,bone,.14,.22+i*.055,-.1).rotateX(Math.PI/2))}
+    const neck=new E.Group;neck.position.set(.05,.68,0);torso.add(neck);neck.add(capY(.05,.08,skin,0,.06,0));const head=new E.Group;head.position.set(.05,.24,0);neck.add(head);
+    head.scale.setScalar(.86);head.add(mesh(headGeo(h),skin));
+    const eyes=[];for(const s of[-1,1]){head.add(mesh(new E.SphereGeometry(.042,12,10),dark,.142,.034,s*.068));const ey=mesh(new E.SphereGeometry(.026,14,12),eyeM,.162,.034,s*.068);head.add(ey);head.add(mesh(new E.SphereGeometry(.008,6,5),new E.MeshBasicMaterial({color:k==='b'?'#ffee00':'#3a0000'}),.186,.034,s*.068));const e=new E.Sprite(EYE);e.scale.set(.09,.09,1);e.position.set(.19,.034,s*.068);head.add(e);eyes.push(e)}
+    head.add(mesh(new E.SphereGeometry(.012,6,5),dark,.212,-.02,.012));head.add(mesh(new E.SphereGeometry(.012,6,5),dark,.212,-.02,-.012));
+    // 입: 검은 입속, 위 이빨, 잇몸
+    head.add(mesh(new E.SphereGeometry(.06,12,10),dark,.15,-.088,0).scale.set(.6,.7,1.1));head.add(mesh(new E.BoxGeometry(.02,.015,.12),wet,.192,-.062,0));
+    for(let i=0;i<6;i++){const t=mesh(new E.BoxGeometry(.014,.024+((h>>>i)&1)*.01,.016),tooth,.19,-.075,-.05+i*.02);t.rotation.x=((h>>>(i+3))&3)*.08-.1;head.add(t)}
+    const jaw=new E.Group;jaw.position.set(.02,-.1,0);head.add(jaw);const jm=mesh(new E.SphereGeometry(.1,20,12,0,TAU,Math.PI*.45,Math.PI*.55),skin,.08,.03,0);jm.scale.set(1,.7,.85);jaw.add(jm);
+    for(let i=0;i<5;i++)jaw.add(mesh(new E.BoxGeometry(.013,.022,.015),tooth,.165,.008,-.04+i*.02));jaw.add(mesh(new E.BoxGeometry(.03,.012,.1),wet,.16,-.01,0));
+    if(k!=='b')for(let i=0;i<22;i++){if((h>>>(i%13))&1&&i%3)continue;const l=.08+((h>>>(i%11))&7)*.025,a=i/22*Math.PI*1.3-.2,hr=mesh(new E.CylinderGeometry(.004,.002,l,3),hair,-.09+Math.cos(a)*.1,.17-l/2+Math.sin(a)*.03,-.15+i*.0145);hr.rotation.set((i-11)*.04,0,-.15+Math.sin(i)*.15);head.add(hr)}
+    const arms=[];for(const s of[-1,1]){const sh_=new E.Group;sh_.position.set(.03,.55,s*.25);torso.add(sh_);sh_.add(capX(.055*thin,.32,skin,.2,0,0));if(k!=='t')sh_.add(mesh(new E.CylinderGeometry(.075,.07,.24,10,1,true),shirt,.12,0,0).rotateZ(-Math.PI/2));
+      const el=new E.Group;el.position.x=.4;sh_.add(el);el.add(capX(.045*thin,.34,skin,.2,0,0));
+      const hd=new E.Group;hd.position.x=.43;el.add(hd);const pm=mesh(new E.SphereGeometry(.05,10,8),skin,0,0,0);pm.scale.set(1,.55,1.1);hd.add(pm);
+      for(let f=-1.5;f<=1.5;f++){const fg=new E.Group;fg.position.set(.04,-.005,f*.022);fg.rotation.z=-.35-Math.abs(f)*.1;hd.add(fg);fg.add(capX(.01,.05,skin,.035,0,0));fg.add(mesh(new E.ConeGeometry(.008,.04,4),nail,.085,0,0).rotateZ(-Math.PI/2))}arms.push([sh_,el])}
+    if(k==='b'){for(let j=0;j<5;j++)head.add(mesh(new E.ConeGeometry(.035,.15,5),L('#b8902a',{metalness:.85,roughness:.3}),Math.cos(j*1.256)*.11,.28,Math.sin(j*1.256)*.11));for(let j=0;j<5;j++)torso.add(mesh(new E.ConeGeometry(.04,.26,5),bone,-.14,.45+j*.05,(j-2)*.12).rotateZ(1.3))}
+    const s=ZT[k].sc;G.scale.set(s,s,s);G.traverse(o=>{if(o.isMesh)o.castShadow=true});G.userData={body,legs,arms,torso,neck,head,jaw,skin,shirt,lean,crawl,eyes,tw:0,ta:0,ph0:(h%600)/100,ln:0,fl:0};root.add(G);return G}
   function animZ(m,z,dt,near){const u=m.userData,ph=(z.ph||0)+u.ph0,run=z.k==='r',w=z.aw?1:.35,sw=Math.sin(ph)*(run?.9:.55)*w;
     u.ln+=((near?1:0)-u.ln)*Math.min(1,dt*(near?9:3));if(z.hit)u.fl=1;u.fl=Math.max(0,u.fl-dt*6);
     if(u.crawl){u.body.rotation.z=1.25;u.body.position.y=-.55+Math.abs(Math.sin(ph))*.03;u.legs.forEach(([a,b],i)=>{a.rotation.z=.3+Math.sin(ph+i)*.2;b.rotation.z=-.2});
@@ -564,7 +594,7 @@ const R3=(()=>{let E,R=null,SC,CAM,cv3,ok=0,bad=0,root=null,hemi,moon,flash_,exi
     if((u.tw-=dt)<=0){u.tw=.15+Math.random()*(near?.6:2.2);u.ta=(Math.random()-.5)*(Math.random()<.25?1.6:.7)}u.neck.rotation.x+=(u.ta-u.neck.rotation.x)*Math.min(1,dt*30);u.neck.rotation.z=.15+u.ln*.35+Math.sin(ph*.5)*.1;
     u.jaw.rotation.z=-(.15+u.ln*.35+.3*Math.abs(Math.sin(T*(near?16:3)+u.ph0)));
     const atk=near?Math.sin(T*10+u.ph0):0;u.arms.forEach(([sh_,el],i)=>{const sd=i?1:-1;if(run&&!near){sh_.rotation.z=-.4-sw*sd*.8;sh_.rotation.y=sd*.2;el.rotation.z=.9}else{sh_.rotation.z=u.lean-.15+u.ln*.6+Math.sin(ph*.5+i)*.1+atk*sd*.45;sh_.rotation.y=sd*(.12+u.ln*.15);el.rotation.z=.15-u.ln*.1+Math.sin(ph*.7+i)*.1}});
-    u.body.position.y=Math.abs(Math.sin(ph))*.04;const ef=.12+.03*Math.sin(T*13+u.ph0)+u.ln*.05;for(const e of u.eyes)e.scale.set(ef,ef,1)}
+    u.body.position.y=Math.abs(Math.sin(ph))*.04;const ef=.08+.02*Math.sin(T*13+u.ph0)+u.ln*.04;for(const e of u.eyes)e.scale.set(ef,ef,1)}
   const crossT=()=>TX.cross||(TX.cross=tex(64,64,c=>{c.fillStyle='#e8e8e8';c.fillRect(0,0,64,64);c.fillStyle='#d01c2a';c.fillRect(24,10,16,44);c.fillRect(10,24,44,16);c.fillStyle='rgba(0,0,0,.25)';c.fillRect(0,54,64,10)}));
   function itMesh(k){const G=new E.Group;if(k==='med'){G.add(mesh(new E.BoxGeometry(.6,.42,.42),new E.MeshStandardMaterial({map:crossT(),roughness:.6,emissive:'#401010',emissiveIntensity:.5}),0,.25,0))}
     else G.add(mesh(new E.BoxGeometry(.9,.45,.55),new E.MeshStandardMaterial({color:'#c9a12a',emissive:'#ffb02e',emissiveIntensity:.8,metalness:.6,roughness:.3}),0,.5,0));
