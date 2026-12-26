@@ -516,10 +516,10 @@ function wall(x,y){if(at)return y<floor_();if(use3()&&V3.hit(x,y))return true;fo
 /** 가까이 있어서 할 수 있는 일 */
 const MC=GAMES.length>9?4:3,spot=i=>[RW*(i%MC+.5)/MC,240+(i/MC|0)*160];
 // 오락실 파티 바닥: 같이 하는 게임기 앞. 둘 이상 서면 서버가 5초를 세고, 다 되면 같은 방 번호로 다 같이 간다
-let PADS={},myPad='',padAsk=0;const padAt=i=>{const[x,y]=spot(i),w=RW/MC-30;return[x-w/2,y+10,w,56]};
+let PADS={},myPad='',padAsk=0,padHeal=Date.now();const padAt=i=>{const[x,y]=spot(i),w=RW/MC-30;return[x-w/2,y+10,w,56]};
 const PI='index'+'.html',pk=f=>f==='punch.html'?PI:f;
 function padStep(){if(at!==ARC||!live){myPad='';return}let g='',m=6;GAMES.forEach((a,i)=>{if(!a[4])return;const[x,y,w,h]=padAt(i);if(X>x&&X<x+w&&Y>y&&Y<y+h){g=pk(a[0]);m=a[4]}});
-  if(g!==myPad){myPad=g;send({t:'pad',g,m});if(g){const p=PADS[g];SFX.ui();say(p&&p.i.length?'같이 할 친구가 있어요! 기다려요':'친구가 오면 5초 뒤에 같이 시작해요')}}
+  if(g!==myPad){myPad=g;send({t:'pad',g,m});if(g){const p=PADS[g];SFX.ui();say(p&&p.i.length?'같이 할 친구가 있어요! 기다려요':'친구가 오면 5초 뒤에 같이 시작해요')}}else if(g&&me&&!(PADS[g]&&PADS[g].i.includes(me.i))&&Date.now()-padHeal>3000){padHeal=Date.now();send({t:'pad',g,m})}
   const p=myPad&&PADS[myPad];if(p&&p.e&&performance.now()>=p.e&&Date.now()-padAsk>1000){padAsk=Date.now();send({t:'padgo'})}}
 function goParty(o){const i=GAMES.findIndex(a=>pk(a[0])===o.g);if(i<0)return;const f=GAMES[i][0];try{localStorage.setItem('nyang.party',JSON.stringify({g:f,c:o.c,h:o.h,n:o.n,t:Date.now()}));localStorage.setItem('nyang.from',JSON.stringify({t:Date.now(),x:Math.round(X),y:Math.round(Y)}))}catch(e){}SFX.build();if(open_)close_();say('🎮 '+GAMES[i][1]+' 같이 시작!');VC.off();setTimeout(()=>{location.href=f},700)}
 const IMG=GAMES.map(a=>{if(typeof Image==='undefined')return null;const m=new Image;m.src=a[2];return m});

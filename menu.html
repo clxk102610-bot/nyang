@@ -10,7 +10,7 @@ button:active{transform:translateY(5px);box-shadow:0 1px 0 var(--ink)}
 img{width:88px;height:88px;border-radius:20px;border:3px solid var(--ink);flex:none}
 b{display:block;font-size:25px;line-height:1.2}small{display:block;font-size:15px;color:#5c5266}i{font-style:normal;display:inline-block;margin-top:6px;padding:1px 10px;border-radius:99px;background:#ffe7a6;font-size:14px}
 @media(orientation:landscape) and (max-height:480px){body{gap:14px;padding:14px 40px}h1{font-size:34px}}
-</style></head><body><h1>냥냥게임</h1><button id="need" style="display:none;max-width:720px;background:#a8e38a"><span><b>앱을 새로 받아 주세요</b><small>이번에는 설치가 한 번 필요해요. 누르면 받는 곳이 열려요.</small></span></button><main id="m"></main><small>버전 10.1 · <a href="https://game.nyang-4a9c3511.workers.dev" style="color:inherit">안드로이드 앱 받기</a></small>
+</style></head><body><h1>냥냥게임</h1><button id="need" style="display:none;max-width:720px;background:#a8e38a"><span><b>앱을 새로 받아 주세요</b><small>이번에는 설치가 한 번 필요해요. 누르면 받는 곳이 열려요.</small></span></button><main id="m"></main><small>버전 10.2 · <a href="https://game.nyang-4a9c3511.workers.dev" style="color:inherit">안드로이드 앱 받기</a></small>
 <script>
 const get=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
 // 목록은 games.json에서 온다 (pages.py가 채운다)
@@ -20,5 +20,5 @@ const GAMES=[{"file": "town.html", "img": "town.png", "name": "냥냥마을", "d
 const rec=r=>{if(!r)return'';const v=Math.max(...r.keys.map(k=>+get(k,0)||0));return v?(r.head||'')+(v+(r.add||0)).toLocaleString('ko-KR')+r.tail:''};
 for(const g of GAMES){const b=document.createElement('button'),r=rec(g.rec);b.innerHTML='<img alt="" src="'+g.img+'"><span><b>'+g.name+'</b><small>'+g.desc+'</small>'+(r?'<i>'+r+'</i>':'')+'</span>';b.onclick=()=>{location.href=g.file};document.getElementById('m').append(b)}
 // 맨 끝: 앱 설치·업데이트 (앱에서는 받는 곳을 폰 브라우저로, 웹에서는 그냥 링크)
-{const b=document.createElement('button');b.style.background='#d9f2ff';b.innerHTML='<span style="width:88px;height:88px;border-radius:20px;border:3px solid var(--ink);flex:none;display:flex;align-items:center;justify-content:center;font-size:48px;background:#fff">📲</span><span><b>앱 설치·업데이트</b><small>가장 새 냥냥게임 설치 파일을 받아요. 받은 뒤 눌러서 설치하면 돼요.</small><i>지금 버전 10.1</i></span>';b.onclick=()=>{if(window.Net&&Net.site)Net.site();else location.href='https://game.nyang-4a9c3511.workers.dev'};document.getElementById('m').append(b)}
+{const b=document.createElement('button');b.style.background='#d9f2ff';b.innerHTML='<span style="width:88px;height:88px;border-radius:20px;border:3px solid var(--ink);flex:none;display:flex;align-items:center;justify-content:center;font-size:48px;background:#fff">📲</span><span><b>앱 설치·업데이트</b><small>가장 새 냥냥게임 설치 파일을 받아요. 받은 뒤 눌러서 설치하면 돼요.</small><i>지금 버전 10.2</i></span>';b.onclick=()=>{if(window.Net&&Net.site)Net.site();else location.href='https://game.nyang-4a9c3511.workers.dev'};document.getElementById('m').append(b)}
 </script></body></html>
