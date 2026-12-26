@@ -133,6 +133,25 @@ const T='\x03',ICE={iceServers:[{urls:['stun:stun.cloudflare.com:3478','stun:stu
 const O=new Map,I=new Map,mute=new Set;     // O: 내 목소리가 나가는 길, I: 들어오는 길
 let me=-1,L=[],mic=null,busy=0,note='',noteT=0,seq=0,box=null,shown='',told=false;
 const can=()=>!!window.RTCPeerConnection;
+// ---- 직접 길(WebRTC)이 안 이어지는 친구에게는 마을처럼 목소리를 잘게 눌러(IMA ADPCM, 16kHz, 0.1초씩) 중계 서버로 보낸다 ----
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const ST=[7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767],IX=[-1,-1,-1,-1,2,4,6,8];
+const FR=1600;
+function enc(f,s){const b=new ArrayBuffer(4+FR/2),v=new DataView(b),u=new Uint8Array(b);v.setInt16(0,s.p,true);u[2]=s.i;for(let k=0;k<FR;k++){const x=clamp(Math.round(f[k]*32767),-32768,32767);let d=x-s.p,c=0,q=ST[s.i],e=q>>3;if(d<0){c=8;d=-d}if(d>=q){c|=4;d-=q;e+=q}if(d>=q>>1){c|=2;d-=q>>1;e+=q>>1}if(d>=q>>2){c|=1;e+=q>>2}s.p=clamp(s.p+(c&8?-e:e),-32768,32767);s.i=clamp(s.i+IX[c&7],0,88);u[4+(k>>1)]|=k&1?c<<4:c}return b}
+function dec(u){let p=u[0]|u[1]<<8;if(p>32767)p-=65536;let i=Math.min(88,u[2]);const o=new Float32Array((u.length-4)*2);for(let k=0;k<o.length;k++){const c=k&1?u[4+(k>>1)]>>4:u[4+(k>>1)]&15,q=ST[i];let e=q>>3;if(c&4)e+=q;if(c&2)e+=q>>1;if(c&1)e+=q>>2;p=clamp(p+(c&8?-e:e),-32768,32767);i=clamp(i+IX[c&7],0,88);o[k]=p/32768}return o}
+const RL=new Set,RX=new Map;               // RL: 중계로 목소리를 보낼 친구, RX: 중계로 듣는 친구
+let ac=null,src=null,proc=null,sink=null,es={p:0,i:0},buf=new Float32Array(FR),bn=0,pos=0,prev=0,hang=0;
+const actx=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}return ac};
+const b64=u=>{let s='';for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)};
+const unb=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+function frame(){let e=0;for(const v of buf)e+=v*v;hang=Math.sqrt(e/FR)>.01?5:hang-1;if(hang<=0)return;
+  const to=[...RL].filter(id=>L.includes(id)&&id!==me);if(!to.length)return;const d=b64(new Uint8Array(enc(buf,es)));
+  if(role===1){for(const id of to)raw(id,{k:'v',f:0,d})}else raw(0,{k:'v',to,d})}
+function feed(a,rate){const step=rate/16000;while(pos<a.length){const k=Math.floor(pos),t=pos-k,x=k?a[k-1]:prev;buf[bn++]=x+(a[k]-x)*t;pos+=step;if(bn===FR){bn=0;frame()}}pos-=a.length;prev=a[a.length-1]}
+function play(o){const id=o.f;if(mute.has(id)||typeof o.d!=='string'||o.d.length>2000)return;const a=actx();if(!a||a.state!=='running')return;let u;try{u=unb(o.d)}catch(e){return}if(u.length<12)return;
+  const f=dec(u);let r=RX.get(id);if(!r){r={g:a.createGain(),t:0,lv:0,at:0};r.g.connect(a.destination);RX.set(id,r)}let e=0;for(const v of f)e+=v*v;r.lv=Math.sqrt(e/f.length)*3;r.at=Date.now();
+  const now=a.currentTime;if(r.t<now+.02)r.t=now+.15;if(r.t>now+.7)return;const B=a.createBuffer(1,f.length,16000);B.getChannelData(0).set(f);const z=a.createBufferSource();z.buffer=B;z.connect(r.g);z.start(r.t);r.t+=f.length/16000}
+document.addEventListener('pointerdown',()=>{if(L.length>1)actx()},true);
 const raw=(id,o)=>window.Net.send(id,T+JSON.stringify(o));
 const put=(t,o)=>{if(role===1)raw(t,{...o,f:0});else raw(0,{...o,t})};
 const say=m=>{note=m;noteT=Date.now()+4500;draw()};
@@ -143,19 +162,20 @@ function ev(id,s){if(role!==1||id<1)return;
   if(s==='!close'&&L.includes(id)){L=L.filter(i=>i!==id);roster()}}
 function got(id,x){let o;try{o=JSON.parse(x)}catch(e){return}if(!o||typeof o!=='object'||!can())return;
   if(role===1){if(o.k==='hi'){me=0;if(!L.length)L=[0];if(!L.includes(id))L.push(id);roster();return}
-    if(!L.includes(id))return;o.f=id;if(o.t===0)hear(o);else if(o.t!==id&&L.includes(o.t))raw(o.t,o);return}
+    if(!L.includes(id))return;o.f=id;if(o.k==='v'){const to=Array.isArray(o.to)?o.to:[];if(to.includes(0))hear(o);for(const t of to)if(Number.isInteger(t)&&t!==id&&t!==0&&L.includes(t))raw(t,{k:'v',f:id,d:o.d});return}if(o.t===0)hear(o);else if(o.t!==id&&L.includes(o.t))raw(o.t,o);return}
   if(role!==2)return;
   if(o.k==='id'){me=o.i;raw(0,{k:'hi'})}else if(o.k==='r'&&Array.isArray(o.L)){L=o.L.filter(Number.isInteger).slice(0,6);sync()}else hear(o)}
-function sync(){for(const M of[O,I])for(const id of[...M.keys()])if(!L.includes(id))shut(M,id);
+function sync(){for(const M of[O,I])for(const id of[...M.keys()])if(!L.includes(id))shut(M,id);for(const id of[...RL])if(!L.includes(id))RL.delete(id);for(const id of[...RX.keys()])if(!L.includes(id)){try{RX.get(id).g.disconnect()}catch(e){}RX.delete(id)}
   if(mic)for(const id of L)if(id!==me&&!O.has(id))call(id,0);draw()}
 // 주소(ICE)는 상대 설명을 받은 뒤에 넣어야 해서 ch에 줄을 세운다
 const make=(M,id,n,side)=>{shut(M,id);const p={n,pc:new RTCPeerConnection(ICE),lv:0,ok:0};let go;p.ready=new Promise(r=>go=r);p.go=go;M.set(id,p);
   p.pc.onicecandidate=e=>{if(e.candidate&&M.get(id)===p)put(id,{k:'c',s:side,n,d:e.candidate})};return p};
 function call(id,tries){const p=make(O,id,++seq,'o');for(const t of mic.getTracks())p.pc.addTrack(t,mic);
   p.pc.onconnectionstatechange=()=>{if(O.get(id)!==p)return;const s=p.pc.connectionState;p.ok=s==='connected';
-    if(s==='failed'){shut(O,id);if(tries<2)setTimeout(()=>{if(mic&&L.includes(id)&&!O.has(id))call(id,tries+1)},2000);else say(nm(id)+'에게 목소리가 안 가요')}draw()};
+    if(p.ok)RL.delete(id);if(s==='failed'){shut(O,id);RL.add(id);if(tries<2)setTimeout(()=>{if(mic&&L.includes(id)&&!O.has(id))call(id,tries+1)},2000)}draw()};
+  setTimeout(()=>{if(O.get(id)===p&&!p.ok)RL.add(id)},5000);
   p.pc.createOffer().then(o=>p.pc.setLocalDescription(o)).then(()=>{if(O.get(id)===p)put(id,{k:'o',n:p.n,d:p.pc.localDescription})}).catch(()=>{})}
-function hear(o){const id=o.f;if(!Number.isInteger(id)||!L.includes(id)||id===me)return;
+function hear(o){const id=o.f;if(!Number.isInteger(id)||!L.includes(id)||id===me)return;if(o.k==='v'){play(o);return}
   if(o.k==='o'){const p=make(I,id,o.n,'a');p.el=new Audio();p.el.autoplay=true;p.el.muted=mute.has(id);
     p.pc.ontrack=e=>{p.rx=e.receiver;p.el.srcObject=new MediaStream([e.track]);const r=p.el.play();if(r)r.catch(()=>{})};
     p.pc.onconnectionstatechange=()=>{if(I.get(id)!==p)return;const s=p.pc.connectionState;p.ok=s==='connected';if(s==='failed')shut(I,id);draw()};
@@ -164,27 +184,28 @@ function hear(o){const id=o.f;if(!Number.isInteger(id)||!L.includes(id)||id===me
   const p=(o.k==='a'||o.s==='a'?O:I).get(id);if(!p||p.n!==o.n)return;
   if(o.k==='a')p.pc.setRemoteDescription(o.d).then(p.go).catch(()=>{});
   else if(o.k==='c')p.ready.then(()=>p.pc.addIceCandidate(o.d)).catch(()=>{})}
-async function on(){if(mic||busy)return;const b=busy=Date.now()+Math.random();draw();let s=null;
+async function on(){if(mic||busy)return;actx();const b=busy=Date.now()+Math.random();draw();let s=null;
   try{if(!navigator.mediaDevices)throw 0;s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
   catch(e){if(busy===b){busy=0;say(e&&e.name==='NotAllowedError'?'마이크를 허용해야 말할 수 있어요':'마이크를 켤 수 없어요')}return}
   if(busy!==b||L.length<2){for(const t of s.getTracks())t.stop();if(busy===b)busy=0;draw();return}
-  busy=0;mic=s;for(const t of s.getTracks())t.onended=()=>{if(mic===s)off()};if(!told){told=true;say('이어폰을 끼면 소리가 안 울려요')}sync()}
-function off(){busy=0;if(mic){for(const t of mic.getTracks())t.stop();mic=null;for(const id of[...O.keys()]){put(id,{k:'x',n:seq});shut(O,id)}}draw()}
-function reset(){off();for(const id of[...I.keys()])shut(I,id);L=[];me=-1;mute.clear();note='';draw()}
+  busy=0;mic=s;for(const t of s.getTracks())t.onended=()=>{if(mic===s)off()};
+  const a=actx();if(a)try{src=a.createMediaStreamSource(s);proc=a.createScriptProcessor(2048,1,1);sink=a.createGain();sink.gain.value=0;bn=pos=0;es={p:0,i:0};proc.onaudioprocess=e=>{if(mic===s&&RL.size)feed(e.inputBuffer.getChannelData(0),a.sampleRate)};src.connect(proc);proc.connect(sink);sink.connect(a.destination)}catch(e){}if(!told){told=true;say('이어폰을 끼면 소리가 안 울려요')}sync()}
+function off(){busy=0;if(mic){for(const t of mic.getTracks())t.stop();mic=null;try{src.disconnect();proc.disconnect();sink.disconnect()}catch(e){}src=proc=sink=null;for(const id of[...O.keys()]){put(id,{k:'x',n:seq});shut(O,id)}}draw()}
+function reset(){off();for(const id of[...I.keys()])shut(I,id);RL.clear();for(const r of RX.values())try{r.g.disconnect()}catch(e){}RX.clear();L=[];me=-1;mute.clear();note='';draw()}
 const nm=id=>id===0?'방장':(id+1)+'번';
 const st='font:inherit;font-size:14px;color:#2b2433;border:2px solid #2b2433;border-radius:99px;margin:0;padding:0 10px;height:40px;min-width:40px;width:auto;box-shadow:none;touch-action:manipulation;';
 /** 왼쪽 가장자리: 🎤 켜기/끄기, 말하는 친구들(누르면 그 친구 소리 끄기) */
 function draw(){if(!document.body)return;const show=L.length>1&&can();
-  const A=show?[['mic',mic?'🎤 켜짐':busy?'🎤 …':'🎤 꺼짐',mic?'#ff7a6b':'rgba(255,250,240,.7)'],...[...I].map(([id,p])=>[id,(mute.has(id)?'🔇 ':p.lv>.02?'🔊 ':'🔈 ')+nm(id)+(p.ok?'':' …'),p.lv>.02&&!mute.has(id)?'#ffd65c':'rgba(255,250,240,.7)'])]:[];
+  const A=show?[['mic',mic?'🎤 켜짐':busy?'🎤 …':'🎤 꺼짐',mic?'#ff7a6b':'rgba(255,250,240,.7)'],...[...I].map(([id,p])=>[id,(mute.has(id)?'🔇 ':p.lv>.02?'🔊 ':'🔈 ')+nm(id)+(p.ok||RX.has(id)?'':' …'),p.lv>.02&&!mute.has(id)?'#ffd65c':'rgba(255,250,240,.7)']),...[...RX].filter(([id])=>!I.has(id)).map(([id,r])=>[id,(mute.has(id)?'🔇 ':r.lv>.02?'🔊 ':'🔈 ')+nm(id),r.lv>.02&&!mute.has(id)?'#ffd65c':'rgba(255,250,240,.7)'])]:[];
   if(note&&Date.now()>noteT)note='';const key=JSON.stringify([A,show&&note]);if(key===shown||!box&&!A.length)return;shown=key;
   if(!box){box=document.createElement('div');box.style.cssText='position:fixed;left:8px;top:var(--mic,34%);z-index:55;display:flex;flex-wrap:wrap;gap:6px;max-width:60vw;pointer-events:none';for(const t of['pointerdown','pointerup','touchstart','touchend','mousedown','click'])box.addEventListener(t,e=>e.stopPropagation());document.body.append(box)}
   box.innerHTML='';for(const[id,t,c]of A){const b=document.createElement('button');b.textContent=t;b.style.cssText=st+'pointer-events:auto;background:'+c;
     // 게임 중 그림이 자주 바뀌어도 눌리도록 손을 댈 때 바로 처리
     b.onpointerdown=e=>{if(e&&e.preventDefault)e.preventDefault();if(id==='mic'){if(mic||busy)off();else on()}else{const p=I.get(id);if(mute.has(id))mute.delete(id);else mute.add(id);if(p)p.el.muted=mute.has(id);draw()}};box.append(b)}
   if(show&&note){const d=document.createElement('div');d.textContent=note;d.style.cssText='flex-basis:100%;width:max-content;max-width:60vw;font-size:14px;color:#fff;background:rgba(43,36,51,.85);border-radius:10px;padding:6px 10px;text-align:left';box.append(d)}}
-setInterval(()=>{for(const p of I.values())if(p.rx&&p.rx.getSynchronizationSources){const s=p.rx.getSynchronizationSources()[0];p.lv=s&&s.audioLevel||0}draw()},250);
+setInterval(()=>{for(const p of I.values())if(p.rx&&p.rx.getSynchronizationSources){const s=p.rx.getSynchronizationSources()[0];p.lv=s&&s.audioLevel||0}for(const r of RX.values())if(Date.now()-r.at>300)r.lv=0;draw()},250);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)off()});
-window.VOICE={on,off,get L(){return L},get mic(){return!!mic},get out(){return[...O.values()].filter(p=>p.ok).length},get in(){return[...I.values()].filter(p=>p.ok).length},get I(){return I}};
+window.VOICE={on,off,get L(){return L},get mic(){return!!mic},get out(){return[...O.values()].filter(p=>p.ok).length},get in(){return[...I.values()].filter(p=>p.ok).length},get I(){return I},get RL(){return RL},get RX(){return RX}};
 return{got,ev,reset}})();
 
 // ---- 냥냥마을 오락실 파티: 마을에서 받은 표(nyang.party)를 보고 저절로 같은 방에 모인다 ----
