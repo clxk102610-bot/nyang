@@ -47,7 +47,9 @@ let on=null,role=0,ws=null,st='',code='',mode='',last=0,sent=0,pad=null,num='',t
 const map=new Map();                       // 게임 번호 → [어디서(L/F), 거기 번호]
 const tell=(id,s)=>{if(s[0]==='\x03'){V.got(id,s.slice(1));return}if(on)on(id,s);V.ev(id,s)};
 const find=(w,t)=>{for(const[g,v]of map)if(v[0]===w&&v[1]===t)return g;return 0};
-const raw=s=>{if(ws&&ws.readyState===1&&ws.bufferedAmount<400000){ws.send(s);sent=Date.now()}};
+// FR=1: 새것만 중요한 상태 글. 길이 막혀 밀리면 버리고 다음 것을 보낸다(몇 초 늦은 화면 방지)
+let FR=0;const LIM=()=>FR?24000:400000;
+const raw=s=>{if(ws&&ws.readyState===1&&ws.bufferedAmount<LIM()){ws.send(s);sent=Date.now()}};
 // ---- 폰끼리 직접 잇기(WebRTC). 중계 서버로 서로 소개하고, 되면 게임 글은 직접 보낸다. 안 되면 그냥 중계 서버로 계속 ----
 const S='\x02',peers=new Map();             // 거기 번호(손님 쪽은 0) → 직접 연결
 const sig=(t,o)=>raw((role===1?t+'|':'')+S+JSON.stringify(o));
@@ -68,7 +70,7 @@ function sigIn(t,x){let o;try{o=JSON.parse(x)}catch(e){return}if(!o||!window.RTC
   if(o.sw){p.rx=1;p.seen=Date.now();for(const m of p.q.splice(0))give(t,m)}
   else if(o.d)p.ch=p.ch.then(()=>p.pc.setRemoteDescription(o.d)).then(()=>role===2?p.pc.createAnswer().then(a=>p.pc.setLocalDescription(a)).then(()=>sig(t,{d:p.pc.localDescription})):0).catch(()=>{});
   else if(o.c)p.ch=p.ch.then(()=>p.pc.addIceCandidate(o.c)).catch(()=>{})}
-const direct=(t,m)=>{const p=peers.get(t);if(!p||!p.tx)return false;if(p.dc.readyState==='open'&&p.dc.bufferedAmount<400000){try{p.dc.send(m);p.sent=Date.now()}catch(e){}}return true};
+const direct=(t,m)=>{const p=peers.get(t);if(!p||!p.tx)return false;if(p.dc.readyState==='open'&&p.dc.bufferedAmount<LIM()){try{p.dc.send(m);p.sent=Date.now()}catch(e){}}return true};
 const kick=(w,t)=>{if(w==='L')N.kick(t);else raw('k|'+t)};
 function got(w,t,s){                       // 방장에게 온 글
   let g=find(w,t);
@@ -101,10 +103,12 @@ window.Net={
   host(){reset();role=1;N.host();ui()},
   join(){reset();role=2;N.join();ui()},
   stop(){reset();N.stop();ui()},
-  send(id,s){if(role===2&&mode==='F'){if(!direct(0,s))raw(s);return}if(role!==1){N.send(id,s);return}
-    if(id<0){N.send(-1,s);const F=[...map.values()].filter(v=>v[0]==='F'&&!direct(v[1],s));if(F.length&&!peers.size)raw('-1|'+s);else for(const v of F)raw(v[1]+'|'+s);return}
-    const v=map.get(id);if(v){if(v[0]==='L')N.send(v[1],s);else if(!direct(v[1],s))raw(v[1]+'|'+s)}},
+  send(id,s,fr){FR=fr?1:0;try{send(id,s)}finally{FR=0}},
   kick(id){const v=map.get(id);if(v)kick(v[0],v[1])}};
+const Ns=(i,s)=>FR&&N.fresh?N.fresh(i,s):N.send(i,s);
+function send(id,s){if(role===2&&mode==='F'){if(!direct(0,s))raw(s);return}if(role!==1){Ns(id,s);return}
+    if(id<0){Ns(-1,s);const F=[...map.values()].filter(v=>v[0]==='F'&&!direct(v[1],s));if(F.length&&!peers.size)raw('-1|'+s);else for(const v of F)raw(v[1]+'|'+s);return}
+    const v=map.get(id);if(v){if(v[0]==='L')Ns(v[1],s);else if(!direct(v[1],s))raw(v[1]+'|'+s)}}
 function reset(){V.reset();cut();role=0;st=mode=code=num=tip='';map.clear();closePad()}
 // 2초 조용하면 살아 있다고 알리고, 8초 동안 아무 말 없으면 끊긴 것으로 본다
 setInterval(()=>{const t=Date.now();if(ws){if(st==='on'&&t-sent>2000)raw(role===1?'-1|':'');
@@ -232,7 +236,8 @@ const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d'),INK='#231d
 const store={get(k,d){try{const v=localStorage.getItem('catpunch.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('catpunch.'+k,JSON.stringify(v))}catch(e){}}};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,R=Math.random,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),pick=a=>a[Math.floor(R()*a.length)];
 let W,H,S,dpr,VW,VH,port;
-let OX=0;function size(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;port=H>W;S=port?W/430:H/360;VW=W/S;VH=H/S;OX=0;if(net.vw){VW=net.vw;S=Math.min(W/VW,H/360);port=false;OX=(W-VW*S)/2}}
+let OX=0;let LQ=0,fq=[0,0];
+function size(){dpr=Math.min(devicePixelRatio||1,[2,1.5,1][LQ]);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;port=H>W;S=port?W/430:H/360;VW=W/S;VH=H/S;OX=0;if(net.vw){VW=net.vw;S=Math.min(W/VW,H/360);port=false;OX=(W-VW*S)/2}}
 const net={vw:0};
 addEventListener('resize',size);size();
 
@@ -661,7 +666,7 @@ const K3=(()=>{let E,R=null,SC,CAM,cv3,ok=0,bad=0,cur=-1,TL=new Map,ANI=[],GND,S
   let SEA,ORB,STAR;
   function init(){E=window.THREE;cv3=document.createElement('canvas');cv3.style.cssText='position:fixed;left:0;top:0;pointer-events:none';cv.before(cv3);
     try{R=new E.WebGLRenderer({canvas:cv3,antialias:true})}catch(e){R=null}if(!R||!R.getContext()){bad=1;cv3.remove();return false}
-    R.setPixelRatio(Math.min(devicePixelRatio||1,1.5));R.toneMapping=E.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+    R.setPixelRatio(Math.min(devicePixelRatio||1,[1.5,1,.75][LQ]));R.toneMapping=E.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
     SC=new E.Scene();SC.background=new E.Color('#1a1f45');SC.fog=new E.Fog('#51488c',900,4200);CAM=new E.PerspectiveCamera(15,2,50,8000);
     hemi=new E.HemisphereLight('#ffffff','#707090',1.6);sun=new E.DirectionalLight('#fff3dd',2.2);sun.position.set(-300,700,500);SC.add(hemi,sun,sun.target);
     GND=new E.Mesh(new E.PlaneGeometry(8000,4400,40,22),new E.MeshLambertMaterial({color:'#ffffff'}));GND.rotation.x=-Math.PI/2;GND.position.z=ZB-1100;SC.add(GND);
@@ -671,7 +676,7 @@ const K3=(()=>{let E,R=null,SC,CAM,cv3,ok=0,bad=0,cur=-1,TL=new Map,ANI=[],GND,S
     ok=1;return true}
   let lay='';
   /** b=배경, cam=게임 카메라 x, vh=그림판 높이(360) */
-  function draw(b,cam,vh){const oy=port?Math.max(0,(H-360*S)*.25):net.vw?(H-360*S)/2:0,k=[OX,oy,VW,S,W,H].join();if(k!==lay){lay=k;cv3.style.left=OX+'px';cv3.style.top=oy+'px';cv3.style.width=VW*S+'px';cv3.style.height=360*S+'px';R.setSize(VW*S,360*S,false)}
+  function draw(b,cam,vh){const oy=port?Math.max(0,(H-360*S)*.25):net.vw?(H-360*S)/2:0,k=[OX,oy,VW,S,W,H,LQ].join();if(k!==lay){lay=k;R.setPixelRatio(Math.min(devicePixelRatio||1,[1.5,1,.75][LQ]));cv3.style.left=OX+'px';cv3.style.top=oy+'px';cv3.style.width=VW*S+'px';cv3.style.height=360*S+'px';R.setSize(VW*S,360*S,false)}
     if(b!==cur||SNOW()!==SC.userData.snow){SC.userData.snow=SNOW();setBg(b)}
     // 카메라: 길 뒤끝(z=ZB)이 그림판 y=222에 오고, 그 줄에서 가로 1칸 = 게임 1칸
     const d=Math.hypot(D,HH),half=Math.atan(180/d),off=Math.atan((222-180)/180*Math.tan(half)),pitch=Math.atan(HH/D)-off;
@@ -764,12 +769,17 @@ function lobby(L){sc=null;if(st!=='net')show('net');G=null;if(NET.role===1&&!NET
   note('같이 하기','같은 와이파이면 바로 이어져요. 멀리 있는 친구와는 방 번호로 만나요.',[['방 만들기','한 명만 눌러요',()=>{NET.role=1;NET.id=0;NET.P.clear();window.Net.host();lobby()},'y'],['들어가기','나머지 친구들',()=>{NET.role=2;NET.id=-1;window.Net.join();note('방을 찾는 중…','친구가 먼저 방 만들기를 눌러야 해요. 멀리 있는 방은 오른쪽 위 단추로 번호를 넣으세요.',[back])},'r'],back])}
 const N1=v=>Math.round(v*10)/10,KEYS=['id','k','x','y','z','f','st','t','tg','ph','fl','show','hp','max','wk','mv','kn','bat','run','lx','lz','inv','seq','rage','rv','arm','nid'];
 const enc=e=>KEYS.map(k=>{const v=e[k];return typeof v==='number'?(k==='t'?Math.round(v*100)/100:N1(v)):v??0});
-function snap(){const o={g:[G.si,N1(G.cam),G.lives,G.score,G.combo,N1(G.go),N1(G.title),G.end?1:0,G.boss?G.boss.id:0,Math.round(G.t*100)/100,N1(G.shake)],L:PL.map(enc),E:G.E.map(enc),C:G.C.filter(c=>Math.abs(c.x-G.cam-VW/2)<VW).map(c=>[c.x|0,c.z]),I:G.I.map(i=>[i.k,i.x|0,i.z|0,N1(i.t)]),P:G.P.map(o=>[o.k,N1(o.x),N1(o.z),N1(o.y),o.vx|0]),Z:G.Z.map(z=>[z.k,z.x|0,z.z|0,z.x0|0,z.z0|0,N1(z.t*10)/10,z.T,z.r]),v:NET.ev};send(o);NET.ev=[]}
+function snap(){const o={g:[G.si,N1(G.cam),G.lives,G.score,G.combo,N1(G.go),N1(G.title),G.end?1:0,G.boss?G.boss.id:0,Math.round(G.t*100)/100,N1(G.shake)],L:PL.map(enc),E:G.E.map(enc),C:G.C.filter(c=>Math.abs(c.x-G.cam-VW/2)<VW).map(c=>[c.x|0,c.z]),I:G.I.map(i=>[i.k,i.x|0,i.z|0,N1(i.t)]),P:G.P.map(o=>[o.k,N1(o.x),N1(o.z),N1(o.y),o.vx|0]),Z:G.Z.map(z=>[z.k,z.x|0,z.z|0,z.x0|0,z.z0|0,N1(z.t*10)/10,z.T,z.r]),v:NET.ev};if(NET.on)window.Net.send(-1,JSON.stringify(o),1);NET.ev=[]}
 function take(o){const[si,cam,lives,score,combo,go,title,end,bid,t,shake]=o.g;if(!ST[si])return;if(!G||G.si!==si||t<G.t-1){G={si,s:ST[si],cam,fx:[],E:[]};PL=[]}
   const old=new Map([...PL,...G.E].map(e=>[e.id,e])),dec=a=>{const n={};KEYS.forEach((k,i)=>n[k]=a[i]);n.q=K[n.k];if(!n.q)return null;for(const k of['tg','mv'])n[k]=n[k]||null;n.seq=n.seq||'';const e=old.get(n.id);if(!e)return Object.assign(n,{X:n.x,Y:n.y,Z:n.z});const{x,y,z}=e;return Object.assign(e,n,{X:n.x,Y:n.y,Z:n.z,x,y,z})};
   PL=o.L.map(dec).filter(Boolean);G.E=o.E.map(dec).filter(Boolean);p=PL.find(q=>q.nid===NET.id)||PL[0];Object.assign(G,{CAM:cam,lives,score,combo,go,title,end,t,shake,boss:G.E.find(e=>e.id===bid)||null,C:o.C.map(([x,z])=>({x,z,hp:1})),I:o.I.map(([k,x,z,t])=>({k,x,z,t})),P:o.P.map(([k,x,z,y,vx])=>({k,x,z,y,vx})),Z:(o.Z||[]).map(([k,x,z,x0,z0,t,T,r])=>({k,x,z,x0,z0,t,T,r}))});
   for(const[k,...a]of o.v){if(k==='w')word(...a);if(k==='b')burst(...a);if(k==='s'&&FX[a[0]])FX[a[0]]();if(k==='r')G.fx.push({k:a[3]?'bolt':'ring',x:a[0],z:a[1],r:a[2],t:0});if(k==='z'&&a[1]===NET.id)try{navigator.vibrate(a[0])}catch(e){}}}
-function follow(dt){T+=dt;if(!G)return;const k=1-Math.exp(-dt*26);G.t+=dt;for(const e of[...PL,...G.E]){e.x+=(e.X-e.x)*k;e.y+=(e.Y-e.y)*k;e.z+=(e.Z-e.z)*k;e.t+=dt;if(Math.abs(e.X-e.x)>120)e.x=e.X}for(const o of G.P)o.x+=o.vx*dt;for(const i of G.I)i.t+=dt;for(const z of G.Z)z.t+=dt;G.cam+=(G.CAM-G.cam)*k;fxs(dt)}
+// 손님 폰: 내 고양이는 방장 답을 기다리지 않고 먼저 걸어 본다 (왕복 시간만큼 앞서 그림)
+const LEAD=[];let RTT=0,pgT=0;
+function follow(dt){T+=dt;if(!G)return;const k=1-Math.exp(-dt*26);G.t+=dt;if((pgT-=dt)<=0){pgT=2;send({pg:performance.now()})}
+  const me=PL.find(q=>q.nid===NET.id),LAG=clamp(RTT/1000+.03,.05,.35);if(me&&me.st==='n'&&Math.hypot(loc.x,loc.z)>.2){const v=me.q.v*1.1;LEAD.push([T,loc.x*(me.run?230:v)*dt,loc.z*v*.72*dt]);if(Math.abs(loc.x)>.15)me.f=loc.x<0?-1:1}
+  while(LEAD.length&&T-LEAD[0][0]>LAG)LEAD.shift();let ox=0,oz=0;if(me&&me.st==='n')for(const l of LEAD){ox+=l[1];oz+=l[2]}
+  for(const e of[...PL,...G.E]){const lx=e===me?ox:0,lz=e===me?oz:0;e.x+=(e.X+lx-e.x)*k;e.y+=(e.Y-e.y)*k;e.z+=(e.Z+lz-e.z)*k;e.t+=dt;if(Math.abs(e.X-e.x)>120)e.x=e.X}for(const o of G.P)o.x+=o.vx*dt;for(const i of G.I)i.t+=dt;for(const z of G.Z)z.t+=dt;G.cam+=(G.CAM-G.cam)*k;fxs(dt)}
 const myVw=()=>clamp(Math.max(W,H)/Math.min(W,H)*360,480,900);
 // 모두 같은 너비로 본다: 가장 좁은 폰에 맞춘다
 function fit(){net.vw=0;size();let v=myVw();for(const g of NET.P.values())v=Math.min(v,g.vw);net.vw=v;size();send({vw:v})}
@@ -789,9 +799,10 @@ window.onNet=(id,s)=>{if(!NET.role)return;const home=['처음 화면으로','',(
   if(s==='!close'){if(NET.role===1&&id>0){left(id);return}if(NET.full){NET.full=0;return}show('net');leave();note('연결이 끊어졌어요','와이파이를 확인하고 다시 들어오세요. 하던 판에 바로 끼어들 수 있어요.',[['다시 하기','',()=>lobby(),'y'],home]);return}
   if(s==='!ver'){note('버전이 달라요','모든 폰에 같은 버전의 냥펀치를 깔아 주세요.',[home]);return}
   let o;try{o=JSON.parse(s)}catch(e){return}
-  if(NET.role===1){if(o.hi){joined(id,o);return}const g=NET.P.get(id);if(!g)return;const q=PL.find(q=>q.nid===id);if(typeof o.x==='number'){if(q)feed(q,clamp(o.x,-1,1),clamp(+o.z||0,-1,1));return}
+  if(NET.role===1){if(o.pg){window.Net.send(id,JSON.stringify({pg:o.pg}));return}if(o.hi){joined(id,o);return}const g=NET.P.get(id);if(!g)return;const q=PL.find(q=>q.nid===id);if(typeof o.x==='number'){if(q)feed(q,clamp(o.x,-1,1),clamp(+o.z||0,-1,1));return}
     if(o.b==='up'){if(sel&&!g.fr&&g.sel.includes(o.u)){g.fr=1;g.ups.push(o.u);keep(g);picked()}}else if(o.b==='ch'){if(st==='net'){g.k=free(CHARS[(CHARS.indexOf(g.k)+1)%CHARS.length],g);lobby()}}else if(o.b==='next'&&st==='story')nextTalk();else if(o.b==='pause')pause();else if(o.b==='res'&&st==='pause')show('play');else if(['p','k','j','sp','w'].includes(o.b)&&q&&st==='play')as(q,()=>pressP(o.b));return}
   if(o.full){show('net');leave();note('방이 꽉 찼어요','한 방에 4명까지 할 수 있어요.',[home]);return}
+  if(o.pg){const r=performance.now()-o.pg;if(r>0&&r<3000)RTT=RTT?RTT*.7+r*.3:r;return}
   if(o.you){NET.id=o.you;return}
   if(o.vw){net.vw=0;size();net.vw=clamp(+o.vw||640,480,900);size();return}
   if(o.g){if(st==='play')take(o);return}
@@ -801,7 +812,7 @@ window.onNet=(id,s)=>{if(!NET.role)return;const home=['처음 화면으로','',(
     else if(!L.length)o.w?note('곧 시작해요','친구들이 새 힘을 고르고 있어요…',[out]):note('하양이를 구했어요!','다 같이 '+ST.length+'판을 모두 깼어요! 방을 만든 친구가 누르면 대기실로 가요.',[out]);
     else note((ST.find(x=>x.n===o.n)||{n:'이 판'}).n+' 통과!','내 새 힘을 하나 골라요',L.map(u=>[u[1],u[2],()=>{send({b:'up',u:u[0]});note(u[1]+'!','모두 고르면 다음 판이 시작돼요…',[out])},'y']))}};
 let last=0,acc=0;
-function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||0);last=t;if(st==='play'&&NET.role===2)follow(dt);else if(st==='play'){acc+=dt;while(acc>=1/120&&st==='play'){update(1/120);acc-=1/120}if(NET.on&&st==='play'&&(NET.t+=dt)>=.033){NET.t=0;snap()}}else{T+=st==='pause'?0:dt;if(sc)sc.t+=dt}if(!['home','pause','net'].includes(st))try{music()}catch(e){bt=0}draw();}
+function loop(t){requestAnimationFrame(loop);const ft=t-last;if(st==='play'&&ft>0&&ft<250){fq[0]+=ft;if(++fq[1]>=90){if(fq[0]/fq[1]>24&&LQ<2){LQ++;size()}fq=[0,0]}}const dt=Math.min(.05,(t-last)/1000||0);last=t;if(st==='play'&&NET.role===2)follow(dt);else if(st==='play'){acc+=dt;while(acc>=1/120&&st==='play'){update(1/120);acc-=1/120}if(NET.on&&st==='play'&&(NET.t+=dt)>=.033){NET.t=0;snap()}}else{T+=st==='pause'?0:dt;if(sc)sc.t+=dt}if(!['home','pause','net'].includes(st))try{music()}catch(e){bt=0}draw();}
 show('home');requestAnimationFrame(loop);
 }
 </script>

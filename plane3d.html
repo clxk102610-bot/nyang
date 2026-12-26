@@ -31,7 +31,9 @@ let on=null,role=0,ws=null,st='',code='',mode='',last=0,sent=0,pad=null,num='',t
 const map=new Map();                       // 게임 번호 → [어디서(L/F), 거기 번호]
 const tell=(id,s)=>{if(s[0]==='\x03'){V.got(id,s.slice(1));return}if(on)on(id,s);V.ev(id,s)};
 const find=(w,t)=>{for(const[g,v]of map)if(v[0]===w&&v[1]===t)return g;return 0};
-const raw=s=>{if(ws&&ws.readyState===1&&ws.bufferedAmount<400000){ws.send(s);sent=Date.now()}};
+// FR=1: 새것만 중요한 상태 글. 길이 막혀 밀리면 버리고 다음 것을 보낸다(몇 초 늦은 화면 방지)
+let FR=0;const LIM=()=>FR?24000:400000;
+const raw=s=>{if(ws&&ws.readyState===1&&ws.bufferedAmount<LIM()){ws.send(s);sent=Date.now()}};
 // ---- 폰끼리 직접 잇기(WebRTC). 중계 서버로 서로 소개하고, 되면 게임 글은 직접 보낸다. 안 되면 그냥 중계 서버로 계속 ----
 const S='\x02',peers=new Map();             // 거기 번호(손님 쪽은 0) → 직접 연결
 const sig=(t,o)=>raw((role===1?t+'|':'')+S+JSON.stringify(o));
@@ -52,7 +54,7 @@ function sigIn(t,x){let o;try{o=JSON.parse(x)}catch(e){return}if(!o||!window.RTC
   if(o.sw){p.rx=1;p.seen=Date.now();for(const m of p.q.splice(0))give(t,m)}
   else if(o.d)p.ch=p.ch.then(()=>p.pc.setRemoteDescription(o.d)).then(()=>role===2?p.pc.createAnswer().then(a=>p.pc.setLocalDescription(a)).then(()=>sig(t,{d:p.pc.localDescription})):0).catch(()=>{});
   else if(o.c)p.ch=p.ch.then(()=>p.pc.addIceCandidate(o.c)).catch(()=>{})}
-const direct=(t,m)=>{const p=peers.get(t);if(!p||!p.tx)return false;if(p.dc.readyState==='open'&&p.dc.bufferedAmount<400000){try{p.dc.send(m);p.sent=Date.now()}catch(e){}}return true};
+const direct=(t,m)=>{const p=peers.get(t);if(!p||!p.tx)return false;if(p.dc.readyState==='open'&&p.dc.bufferedAmount<LIM()){try{p.dc.send(m);p.sent=Date.now()}catch(e){}}return true};
 const kick=(w,t)=>{if(w==='L')N.kick(t);else raw('k|'+t)};
 function got(w,t,s){                       // 방장에게 온 글
   let g=find(w,t);
@@ -85,10 +87,12 @@ window.Net={
   host(){reset();role=1;N.host();ui()},
   join(){reset();role=2;N.join();ui()},
   stop(){reset();N.stop();ui()},
-  send(id,s){if(role===2&&mode==='F'){if(!direct(0,s))raw(s);return}if(role!==1){N.send(id,s);return}
-    if(id<0){N.send(-1,s);const F=[...map.values()].filter(v=>v[0]==='F'&&!direct(v[1],s));if(F.length&&!peers.size)raw('-1|'+s);else for(const v of F)raw(v[1]+'|'+s);return}
-    const v=map.get(id);if(v){if(v[0]==='L')N.send(v[1],s);else if(!direct(v[1],s))raw(v[1]+'|'+s)}},
+  send(id,s,fr){FR=fr?1:0;try{send(id,s)}finally{FR=0}},
   kick(id){const v=map.get(id);if(v)kick(v[0],v[1])}};
+const Ns=(i,s)=>FR&&N.fresh?N.fresh(i,s):N.send(i,s);
+function send(id,s){if(role===2&&mode==='F'){if(!direct(0,s))raw(s);return}if(role!==1){Ns(id,s);return}
+    if(id<0){Ns(-1,s);const F=[...map.values()].filter(v=>v[0]==='F'&&!direct(v[1],s));if(F.length&&!peers.size)raw('-1|'+s);else for(const v of F)raw(v[1]+'|'+s);return}
+    const v=map.get(id);if(v){if(v[0]==='L')Ns(v[1],s);else if(!direct(v[1],s))raw(v[1]+'|'+s)}}
 function reset(){V.reset();cut();role=0;st=mode=code=num=tip='';map.clear();closePad()}
 // 2초 조용하면 살아 있다고 알리고, 8초 동안 아무 말 없으면 끊긴 것으로 본다
 setInterval(()=>{const t=Date.now();if(ws){if(st==='on'&&t-sent>2000)raw(role===1?'-1|':'');
