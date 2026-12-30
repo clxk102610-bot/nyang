@@ -210,8 +210,7 @@ if(PT&&HOST){const t0=Date.now(),vis=b=>b.offsetParent!==null||(b.getClientRects
     if(!go){if(typeof window.lobby!=='function'||!document.body)return;if(!role)try{window.lobby()}catch(e){}if(tap([PT.h?'방 만들기':'들어가기']))go=1;return}
     if(PT.h){if(role!==1){clearInterval(iv);return}
       if(!st&&now-tried>1500){tried=now;call(0,PT.c)}
-      if(st==='on'){const n=map.size+1;if(!full&&(n>=PT.n||n>=2&&el>30000))full=now;
-        if(full&&now-full>2500&&tap(['출발!','싸움 시작!','카드 나누기!','시작!','이어서 하기','시작',/한 판!$/]))clearInterval(iv)}}
+      if(st==='on')clearInterval(iv)}   // 방만 열어 두고, 시작은 방장이 직접 누른다 (저절로 시작하지 않음)
     else{if(role!==2||mode){clearInterval(iv);return}if(st!=='try'&&now-tried>1500){tried=now;enter(PT.c)}}},300)}
 window.FAR={party:()=>PT,call,enter,get code(){return code},get st(){return st},get tip(){return tip},get direct(){return[...peers.values()].filter(p=>p.tx&&p.rx).length}};
 })();
