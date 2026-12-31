@@ -974,13 +974,13 @@ void main(){vec3 d=normalize(vD);float y=d.y;
   // ── 스키 선수: 스키 두 짝·폴·고양이(종이 인형)
   let SKG,POLG,BOOTG;
   function skier(col,num){const G=new E.Group,body=new E.Group;G.add(body);
-    const sm_=new E.MeshPhysicalMaterial({color:col,roughness:.25,metalness:.2,clearcoat:1,clearcoatRoughness:.1}),bm=new E.MeshStandardMaterial({color:'#2b2433',roughness:.5}),pm=new E.MeshStandardMaterial({color:'#d8dce4',roughness:.25,metalness:.9});
-    const skis=[];for(const x of[-.22,.22]){const s=new E.Mesh(SKG,sm_);s.position.set(x,.04,0);G.add(s);skis.push(s);const b=new E.Mesh(BOOTG,bm);b.position.set(x,.2,-.05);G.add(b)}
-    const poles=[];for(const x of[-.55,.55]){const p=new E.Group;p.position.set(x,1.1,.05);const c=new E.Mesh(POLG,pm);c.position.y=-.55;p.add(c);const gp=new E.Mesh(new E.SphereGeometry(.06,8,6),bm);p.add(gp);const bs=new E.Mesh(new E.CylinderGeometry(.09,.09,.02,10),bm);bs.position.y=-1;p.add(bs);body.add(p);poles.push(p)}
+    const sm_=new E.MeshPhysicalMaterial({color:col,roughness:.25,metalness:.1,clearcoat:1,clearcoatRoughness:.1,emissive:col,emissiveIntensity:.35}),om=new E.MeshBasicMaterial({color:'#2b2433',side:E.BackSide}),bm=new E.MeshStandardMaterial({color:'#2b2433',roughness:.5}),pm=new E.MeshStandardMaterial({color:'#d8dce4',roughness:.25,metalness:.9});
+    const skis=[];for(const x of[-.3,.3]){const s=new E.Mesh(SKG,sm_);s.position.set(x,.06,-.35);const o=new E.Mesh(SKG,om);o.scale.set(1.25,1.6,1.04);s.add(o);G.add(s);skis.push(s);const b=new E.Mesh(BOOTG,bm);b.position.set(x,.2,-.05);G.add(b)}
+    const poles=[];for(const x of[-.72,.72]){const p=new E.Group;p.position.set(x,1.1,.05);const c=new E.Mesh(POLG,pm);c.position.y=-.55;p.add(c);const gp=new E.Mesh(new E.SphereGeometry(.06,8,6),bm);p.add(gp);const bs=new E.Mesh(new E.CylinderGeometry(.09,.09,.02,10),bm);bs.position.y=-1;p.add(bs);body.add(p);poles.push(p)}
     // 등 번호 조끼(번호판)
     const k=cvs(64,64),c=k.getContext('2d');c.fillStyle=col;c.fillRect(0,0,64,64);c.fillStyle='#fff';c.fillRect(8,8,48,48);c.fillStyle='#2b2433';c.font='36px Jua,sans-serif';c.textAlign='center';c.fillText(num,32,46);const t=new E.CanvasTexture(k);t.colorSpace=E.SRGBColorSpace;
     const bib=new E.Mesh(new E.PlaneGeometry(.42,.42),new E.MeshStandardMaterial({map:t,roughness:.6,transparent:true,depthWrite:false}));bib.position.set(0,.95,-.24);bib.rotation.y=Math.PI;bib.renderOrder=3;body.add(bib);
-    G.traverse(o=>{if(o.isMesh)o.castShadow=true});const cat=paper(96,104,48,96,.024,body);cat.position.set(0,.18,0);
+    G.traverse(o=>{if(o.isMesh)o.castShadow=true});const cat=paper(96,104,48,96,.037,body);cat.position.set(0,.18,0);
     const ao=new E.Mesh(new E.PlaneGeometry(1.6,2.6),new E.MeshBasicMaterial({map:aoT(),transparent:true,depthWrite:false,opacity:.45}));ao.rotation.x=-Math.PI/2;ao.renderOrder=1;SC.add(ao);
     SC.add(G);return{G,body,skis,poles,cat,ao,bib}}
   let AOT=null;function aoT(){if(AOT)return AOT;const k=cvs(64,64),c=k.getContext('2d'),gg=c.createRadialGradient(32,32,4,32,32,32);gg.addColorStop(0,'rgba(20,30,60,.8)');gg.addColorStop(.6,'rgba(20,30,60,.35)');gg.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gg;c.fillRect(0,0,64,64);AOT=new E.CanvasTexture(k);return AOT}
@@ -997,7 +997,7 @@ void main(){vec3 d=normalize(vD);float y=d.y;
     _q=new E.Quaternion();_a=new E.Vector3();_b=new E.Vector3();_m=new E.Matrix4();_pl=new E.Plane();_n=new E.Vector3();_q4=new E.Vector4();_q5=new E.Vector4();_v2=new E.Vector2();UR.uRM.value=new E.Matrix4();MC=new E.PerspectiveCamera();
     SC=new E.Scene();SC.fog=new E.Fog('#d8ecfa',500,1700);CAM=new E.PerspectiveCamera(62,1,.3,2400);
     HEMI=new E.HemisphereLight('#ffffff','#a0b0c8',1.2);SC.add(HEMI);SUNL=new E.DirectionalLight('#fff3dd',2.2);SC.add(SUNL,SUNL.target);SUNL.castShadow=true;{const sc=SUNL.shadow;sc.mapSize.set(2048,2048);Object.assign(sc.camera,{left:-40,right:40,top:40,bottom:-40,near:1,far:300});sc.camera.updateProjectionMatrix();sc.bias=-.0004;sc.normalBias=.5;sc.radius=4}
-    SKG=new E.BoxGeometry(.13,.05,1.9);{const p=SKG.attributes.position;for(let k=0;k<p.count;k++){const z=p.getZ(k);if(z>.7)p.setY(k,p.getY(k)+(z-.7)*(z-.7)*.6)}SKG.computeVertexNormals()}POLG=new E.CylinderGeometry(.018,.018,1.1,6);BOOTG=new E.BoxGeometry(.2,.26,.36);
+    SKG=new E.BoxGeometry(.24,.08,2.3);{const p=SKG.attributes.position;for(let k=0;k<p.count;k++){const z=p.getZ(k);if(z>.7)p.setY(k,p.getY(k)+(z-.7)*(z-.7)*.6)}SKG.computeVertexNormals()}POLG=new E.CylinderGeometry(.018,.018,1.1,6);BOOTG=new E.BoxGeometry(.2,.26,.36);
     mkDome();SPK=PSys(500,true);SMK=PSys(1600,false);mkPost();ok=1;return true}
   function build(C){if(CG){SC.remove(CG);CG.traverse(o=>{if(o.geometry)o.geometry.dispose()})}CG=new E.Group;SC.add(CG);built=C;const t=TH[C.ci],q0=CR[C.ci];
     SC.fog.color.set(t.hor);SC.fog.near=t.fog[0];SC.fog.far=t.fog[1];for(const k of['zen','hor','gnd','sun'])SU['u'+k[0].toUpperCase()+k.slice(1)+(k==='sun'?'C':'')].value.set(t[k]);
@@ -1053,7 +1053,7 @@ void main(){vec3 d=normalize(vD);float y=d.y;
     Rc.K.forEach((K,n)=>{let B=KM[n];const col=K.cpu?['#ff6b6b','#4fa8ff','#3cc46a','#ffb02e','#b77bff','#ff8fd0'][n%6]:COL[(K.id>=0?K.id:0)%6];if(!B||B.col!==col){if(B){SC.remove(B.G);SC.remove(B.ao)}B=KM[n]=skier(col,K.cpu?String(n+1):String((K.id>=0?K.id:0)+1));B.col=col}
       const gy=hAt(C,K.x,K.z,K.idx),fx=Math.sin(K.yaw),fz=Math.cos(K.yaw),rx=Math.cos(K.yaw),rz=-Math.sin(K.yaw);B.G.position.set(K.x,K.flip>0?K.y:Math.max(K.y,gy),K.z);B.G.rotation.set(0,0,0);B.G.rotateY(K.yaw);
       const lean=K.net?0:(K===me?steer:K.st0||0)*.35*Math.min(1,K.v/12);B.G.rotateX(-(K.pt||0));B.G.rotateZ((K.rl||0)+(K.flip>0?0:lean));
-      const tk=K.tuck||0;B.cat.scale.set(96*.024,104*.024*(1-tk*.22),1);B.cat.position.set(0,.18,-tk*.1);B.body.rotation.x=tk*.25;B.poles.forEach((p,k)=>{p.rotation.x=tk?-1.2*tk:Math.sin(T3*3+n)*.15+.2;p.position.y=1.1-tk*.3});
+      const tk=K.tuck||0;B.cat.scale.set(96*.037,104*.037*(1-tk*.22),1);B.cat.position.set(0,.18,-tk*.1);B.body.rotation.x=tk*.25;B.poles.forEach((p,k)=>{p.rotation.x=tk?-1.2*tk:Math.sin(T3*3+n)*.15+.2;p.position.y=1.1-tk*.3});
       const spread=K.flip>0?.3:0;B.skis[0].rotation.y=K.air?.08:spread;B.skis[1].rotation.y=K.air?-.08:-spread;
       if(K.ty!==undefined&&K.net){}
       B.ao.position.set(K.x,gy+.08,K.z);B.ao.rotation.z=K.yaw;B.ao.material.opacity=.45*Math.max(0,1-(K.y-gy)/8);
@@ -1068,10 +1068,10 @@ void main(){vec3 d=normalize(vD);float y=d.y;
       if(!q0.night&&Math.random()<dt*25)emit(SPK,me.x+rn()*30,me.y+.3,me.z+rn()*30,0,0,0,.4,.25,'#ffffff',1,0,0,0)}
     stepPS(SPK,dt);stepPS(SMK,dt);SU.uT.value=T3;
     if(!cam){cam=new E.Vector3(me.x,me.y+3,me.z);camV=new E.Vector3(me.x,me.y,me.z);camY=me.yaw;camH=me.y}{let d=me.yaw-camY;d=Math.atan2(Math.sin(d),Math.cos(d));camY+=d*Math.min(1,dt*4)}camH+=(me.y-camH)*Math.min(1,dt*(me.air?3:8));const fx=Math.sin(camY),fz=Math.cos(camY);
-    const VM=st==='home'?0:camMode,back=VM===1?12:6.2,up_=VM===1?8:3.6,want=_a.set(me.x-fx*back,Math.max(camH+1,hAt(C,me.x-fx*back,me.z-fz*back,me.idx))+up_,me.z-fz*back);
+    const VM=st==='home'?0:camMode,back=VM===1?11:4.6+Math.max(0,me.v)*.02,up_=VM===1?7:2.5,want=_a.set(me.x-fx*back,Math.max(camH+1,hAt(C,me.x-fx*back,me.z-fz*back,me.idx))+up_,me.z-fz*back);
     if(st==='home'){const a=T3*.25;want.set(me.x+Math.sin(a)*9,me.y+3.5,me.z+Math.cos(a)*9);cam.lerp(want,1-Math.exp(-dt*3))}else if(VM===2){const B=KM[w.me];if(B){B.body.updateMatrixWorld();cam.set(0,1.45,.25).applyMatrix4(B.body.matrixWorld)}}else cam.copy(want);
     const gy=hAt(C,cam.x,cam.z,me.idx)+1;if(cam.y<gy&&VM!==2)cam.y=gy;
-    if(VM===2){const B=KM[w.me];if(B)camV.set(0,1.2,8).applyMatrix4(B.body.matrixWorld)}else camV.set(me.x+fx*7,camH-(VM===1?.5:0),me.z+fz*7);if(KM[w.me])KM[w.me].cat.visible=VM!==2;
+    if(VM===2){const B=KM[w.me];if(B)camV.set(0,1.2,8).applyMatrix4(B.body.matrixWorld)}else camV.set(me.x+fx*7,camH+(VM===1?-.5:.6),me.z+fz*7);if(KM[w.me])KM[w.me].cat.visible=VM!==2;
     if(shk>0)shk=Math.max(0,shk-dt*2.5);const sh=calm?0:shk*.3;CAM.position.set(cam.x+rn()*sh,cam.y+rn()*sh,cam.z+rn()*sh);CAM.up.set(0,1,0);CAM.lookAt(camV);
     const sp=Math.max(0,me.v)/30;fov+=((58+sp*8+(me.tuck||0)*3)-fov)*Math.min(1,dt*4);CAM.fov=fov;CAM.updateProjectionMatrix();
     DOME.position.copy(CAM.position);SU.uCam.value.copy(CAM.position);
@@ -1080,7 +1080,7 @@ void main(){vec3 d=normalize(vD);float y=d.y;
     ema+=(Math.min(100,dt*1000)-ema)*.05;if(ema>26){if((slow+=dt)>3){slow=0;ema=16;if(HQ)HQ=0;else if(SUNL.castShadow){SUNL.castShadow=false;R.shadowMap.enabled=false}}}else slow=Math.max(0,slow-dt);
     CAM.updateMatrixWorld();_m.multiplyMatrices(CAM.projectionMatrix,CAM.matrixWorldInverse);const cp=_a.set(me.x,me.y,me.z).applyMatrix4(_m);let bx=0,by_=0;if(prevT){const pp=_b.set(me.x,me.y,me.z).applyMatrix4(prevT);bx=(cp.x-pp.x)*.5;by_=(cp.y-pp.y)*.5}else prevT=new E.Matrix4();prevT.copy(_m);
     if(HQ&&PQ){mkRT();UR.uRS.value=0;R.setRenderTarget(RT);R.clear();R.render(SC,CAM);const u=PQ.material.uniforms,gq=t.gr;u.tC.value=RT.texture;u.uSh.value.set(...gq[0]);u.uHi.value.set(...gq[1]);u.uSat.value=gq[2];u.uCon.value=gq[3];u.uVig.value=gq[4];u.uRC.value.set(t.sun);
-      const l=Math.hypot(bx,by_),mx=.008;u.uBlur.value.set(calm?0:l>mx?bx*mx/l:bx,calm?0:l>mx?by_*mx/l:by_);u.uRad.value=calm?0:Math.max(0,sp-.85)*.03;
+      const l=Math.hypot(bx,by_),mx=.008;u.uBlur.value.set(calm?0:l>mx?bx*mx/l:bx,calm?0:l>mx?by_*mx/l:by_);u.uRad.value=calm?0:Math.max(0,sp-.95)*.015;
       _a.copy(SU.uSunD.value).multiplyScalar(1000).add(CAM.position).project(CAM);u.uSun.value.set(_a.x*.5+.5,_a.y*.5+.5);const off=Math.max(0,Math.hypot(_a.x,_a.y)-1);u.uRay.value=_a.z<1?t.ray*Math.max(0,1-off*.7):0;u.uThr.value=.82;
       R.setRenderTarget(null);R.render(PSc,PCm);
       if(!chk){chk=1;const pr=R.properties&&R.properties.get(PQ.material).currentProgram;if(pr&&pr.diagnostics&&pr.diagnostics.runnable===false){HQ=0;console.warn('고급 화면 처리 끔')}}}
