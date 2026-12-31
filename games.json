@@ -245,6 +245,24 @@
   }
  },
  {
+  "file": "race.html",
+  "src": "cat-race",
+  "img": "race.png",
+  "name": "냥냥 오프로드",
+  "desc": "버기카로 흙길·사막·눈길·화산 3바퀴! 6명까지 같이 경주",
+  "land": true,
+  "port": 47785,
+  "hello": "NYANGRACE",
+  "ver": 1,
+  "rec": {
+   "keys": [
+    "catrace.wins"
+   ],
+   "add": 0,
+   "tail": "번 1등"
+  }
+ },
+ {
   "file": "card.html",
   "src": "cat-card",
   "img": "card.png",
