@@ -263,6 +263,24 @@
   }
  },
  {
+  "file": "ski.html",
+  "src": "cat-ski",
+  "img": "ski.png",
+  "name": "냥냥 스키",
+  "desc": "눈 덮인 산을 쭉 내려가는 스키 크로스! 둔덕·점프대를 넘어 금메달, 6명까지 같이",
+  "land": true,
+  "port": 47786,
+  "hello": "NYANGSKI",
+  "ver": 1,
+  "rec": {
+   "keys": [
+    "catski.wins"
+   ],
+   "add": 0,
+   "tail": "번 1등"
+  }
+ },
+ {
   "file": "card.html",
   "src": "cat-card",
   "img": "card.png",

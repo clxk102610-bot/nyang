@@ -213,7 +213,8 @@ function got(id,x){let o;try{o=JSON.parse(x)}catch(e){return}if(!o||typeof o!=='
     if(!L.includes(id))return;o.f=id;if(o.k==='v'){const to=Array.isArray(o.to)?o.to:[];if(to.includes(0))hear(o);for(const t of to)if(Number.isInteger(t)&&t!==id&&t!==0&&L.includes(t))raw(t,{k:'v',f:id,d:o.d});return}if(o.t===0)hear(o);else if(o.t!==id&&L.includes(o.t))raw(o.t,o);return}
   if(role!==2)return;
   if(o.k==='id'){me=o.i;raw(0,{k:'hi'})}else if(o.k==='r'&&Array.isArray(o.L)){L=o.L.filter(Number.isInteger).slice(0,6);sync()}else hear(o)}
-function sync(){for(const M of[O,I])for(const id of[...M.keys()])if(!L.includes(id))shut(M,id);for(const id of[...RL])if(!L.includes(id))RL.delete(id);for(const id of[...RX.keys()])if(!L.includes(id)){try{RX.get(id).g.disconnect()}catch(e){}RX.delete(id)}
+const pref=v=>{try{localStorage.setItem('nyang.mic',v?'1':'0')}catch(e){}};let autoT=0;
+function sync(){try{if(!mic&&!busy&&L.length>1&&can()&&localStorage.getItem('nyang.mic')==='1'&&Date.now()-autoT>8000){autoT=Date.now();setTimeout(on,300)}}catch(e){}for(const M of[O,I])for(const id of[...M.keys()])if(!L.includes(id))shut(M,id);for(const id of[...RL])if(!L.includes(id))RL.delete(id);for(const id of[...RX.keys()])if(!L.includes(id)){try{RX.get(id).g.disconnect()}catch(e){}RX.delete(id)}
   if(mic)for(const id of L)if(id!==me&&!O.has(id))call(id,0);draw()}
 // 주소(ICE)는 상대 설명을 받은 뒤에 넣어야 해서 ch에 줄을 세운다
 const make=(M,id,n,side)=>{shut(M,id);const p={n,pc:new RTCPeerConnection(ICE),lv:0,ok:0};let go;p.ready=new Promise(r=>go=r);p.go=go;M.set(id,p);
@@ -249,7 +250,7 @@ function draw(){if(!document.body)return;const show=L.length>1&&can();
   if(!box){box=document.createElement('div');box.style.cssText='position:fixed;left:8px;top:var(--mic,34%);z-index:55;display:flex;flex-wrap:wrap;gap:6px;max-width:60vw;pointer-events:none';for(const t of['pointerdown','pointerup','touchstart','touchend','mousedown','click'])box.addEventListener(t,e=>e.stopPropagation());document.body.append(box)}
   box.innerHTML='';for(const[id,t,c]of A){const b=document.createElement('button');b.textContent=t;b.style.cssText=st+'pointer-events:auto;background:'+c;
     // 게임 중 그림이 자주 바뀌어도 눌리도록 손을 댈 때 바로 처리
-    b.onpointerdown=e=>{if(e&&e.preventDefault)e.preventDefault();if(id==='mic'){if(mic||busy)off();else on()}else{const p=I.get(id);if(mute.has(id))mute.delete(id);else mute.add(id);if(p)p.el.muted=mute.has(id);draw()}};box.append(b)}
+    b.onpointerdown=e=>{if(e&&e.preventDefault)e.preventDefault();if(id==='mic'){if(mic||busy){off();pref(0)}else{pref(1);on()}}else{const p=I.get(id);if(mute.has(id))mute.delete(id);else mute.add(id);if(p)p.el.muted=mute.has(id);draw()}};box.append(b)}
   if(show&&note){const d=document.createElement('div');d.textContent=note;d.style.cssText='flex-basis:100%;width:max-content;max-width:60vw;font-size:14px;color:#fff;background:rgba(43,36,51,.85);border-radius:10px;padding:6px 10px;text-align:left';box.append(d)}}
 setInterval(()=>{for(const p of I.values())if(p.rx&&p.rx.getSynchronizationSources){const s=p.rx.getSynchronizationSources()[0];p.lv=s&&s.audioLevel||0}for(const r of RX.values())if(Date.now()-r.at>300)r.lv=0;draw()},250);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)off()});
