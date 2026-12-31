@@ -558,6 +558,16 @@ MORE.forEach((s,j)=>{const[n,c,b,e,q,h,d,f,u]=s.split('|'),i=j+12,t=TIER.findInd
   const k=t===1?['slow','can','life','fish3'][r%4]:t===2?['fish3','slow can','life slow','can life'][r%4]:t===3?'fish3 '+B[r%3]:i===99?'fish5 life slow can':'fish4 '+['life slow','slow can','can life'][r%3];
   CATS.push({n,c,b,e,q:sp(q),h:sp(h),d:sp(d),f:sp(f),u:sp(u),tr:t,k,t:k.split(' ').map(x=>SKILL[x.slice(0,4)](+x[4]||0)).join(', '),p:t===1?2000+r*50:t===2?3400+r*180:t===3?9000+r*500:i===99?65000:21000+r*1700,was:t===1?2000+r*200:t===2?8000+r*600:t===3?27000+r*1500:i===99?200000:65000+r*5000})});
 Object.assign(SFX,{jump:()=>tone(520,900,.12,'triangle',.08),jump2:()=>tone(700,1300,.14,'triangle',.08),hit:()=>{tone(220,90,.25,'square',.09);tone(90,60,.2,'sine',.25)},milk:()=>[660,880,1100].forEach((f,i)=>tone(f,f,.12,'triangle',.1,i*.05)),mag:()=>tone(300,1500,.3,'sine',.12),smash:()=>tone(180,60,.18,'square',.08)});
+window.BGMP={sp:.16,ty:'sawtooth',ch:[[57,60,64,69],[53,57,60,65],[55,59,62,67],[52,56,59,64]],mel:[69,0,69,72,0,69,67,0, 65,0,65,69,0,72,74,0, 67,0,67,71,74,0,71,67, 68,0,71,0,76,-1,0,0, 81,0,79,76,0,74,72,0, 77,0,76,72,0,69,72,0, 74,0,71,67,0,71,74,0, 76,0,0,71,76,-1,0,0]};
+// 배경음악: 직접 지은 짧은 곡을 되풀이(경주 중에만, 소리 끄면 멈춤). 음 m은 60=도, 0=쉼
+const BGM=(()=>{let nx=0,k=0,iv=0;const P=window.BGMP;
+  function note(m,t,d,ty,v){if(!m)return;const o=ac.createOscillator(),a=ac.createGain();o.type=ty;o.frequency.value=hz(m);a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(v,t+.01);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+d+.02)}
+  function hat(t,v){const n=ac.createBufferSource(),b=ac.createBuffer(1,800,ac.sampleRate),c=b.getChannelData(0);for(let i=0;i<800;i++)c[i]=(Math.random()*2-1)*(1-i/800);n.buffer=b;const f=ac.createBiquadFilter();f.type='highpass';f.frequency.value=6000;const a=ac.createGain();a.gain.value=v;n.connect(f).connect(a).connect(ac.destination);n.start(t)}
+  function tick(){if(!ac||mute||st!=='play'){nx=0;return}const sp=P.sp;if(!nx||nx<ac.currentTime)nx=ac.currentTime+.05;
+    while(nx<ac.currentTime+.3){const L=P.mel.length,i=k%L,c=P.ch[Math.floor(i/8)%P.ch.length];
+      note(P.mel[i],nx,sp*(P.mel[i+1]===-1?1.9:.9),P.ty,.05);if(i%2===0)note(c[0]-12,nx,sp*1.8,'triangle',.09);note(c[1+(i%4>1?1:0)+(i%2)],nx,sp*.6,'sine',.025);if(i%2===1)hat(nx,.025);
+      nx+=sp;k++}}
+  return{start(){k=0;nx=0;if(!iv)iv=setInterval(tick,90)}}})();
 Object.assign(SFX,{boost:()=>{tone(200,700,.35,'sawtooth',.05);tone(90,180,.3,'square',.05)},land:()=>tone(140,70,.12,'sine',.25),bigland:()=>{tone(120,50,.2,'sine',.35);tone(500,900,.15,'triangle',.06,.05)},crash:()=>{tone(220,90,.25,'square',.09);tone(90,60,.2,'sine',.25)},bump:()=>tone(160,110,.08,'square',.06),can:()=>[660,880,1100,1320].forEach((f,i)=>tone(f,f,.12,'triangle',.1,i*.05)),lap:()=>[784,988].forEach((f,i)=>tone(f,f,.16,'triangle',.12,i*.1)),go:()=>tone(880,880,.4,'square',.08),cd:()=>tone(440,440,.15,'square',.07)});
 const MIS=[['race',1,10],['fish',20,15],['air',8,20],['win',1,25],['boost',10,20],['race',5,30],['fish',80,40],['air',30,40],['win',3,50],['boost',40,50],['race',12,60],['fish',200,80],['win',6,90],['air',90,90],['win',10,120]];
 const MT={race:n=>`${n}번 끝까지 달리기`,fish:n=>`생선 ${n}마리 모으기`,air:n=>`모두 합쳐 ${n}초 날기`,win:n=>`1등 ${n}번 하기`,boost:n=>`점프 ${n}번 하기`};
@@ -578,7 +588,7 @@ function home(){fresh(7+cs*13,cs);$('mt').style.display=window.Net?'block':'none
 function start(){wake();fresh();cdn=3.6;cdk=4;finT=0;$('num').textContent='';show('play');say(store.get('runs',0)<3?'엑셀을 꾹 누르면 달려요!\n왼쪽을 대고 밀면 핸들':CR[w.ci].n,2400);store.set('runs',store.get('runs',0)+1)}
 const hudF=()=>$('fc').textContent='생선 '+nf(fish+w.fish-got);
 /** 출발 신호: 3, 2, 1, 출발! */
-function countdown(dt){if(cdn<=0)return;const n=Math.ceil(cdn-.6);cdn-=dt;if(n!==cdk&&n>0){cdk=n;say(String(n),800);SFX.cd()}if(cdn<=.6){cdn=0;cdk=0;w.go=true;say('출발!',700);SFX.go();buzz(40)}}
+function countdown(dt){if(cdn<=0)return;const n=Math.ceil(cdn-.6);cdn-=dt;if(n!==cdk&&n>0){cdk=n;say(String(n),800);SFX.cd()}if(cdn<=.6){cdn=0;cdk=0;w.go=true;say('출발!',700);SFX.go();BGM.start();buzz(40)}}
 function events(){for(const e of w.ev){
     if(e==='fish'){const q=SONG[song],m=q.m[note%q.m.length];tone(hz(m),hz(m),.22,q.ty,q.ty==='square'?.06:.13);note++;if(note>=q.m.length){note=0;song=(song+1)%SONG.length}pops.push({t:0,s:'+'+w.my.ab.fish})}
     else{SFX[e]&&SFX[e]();
@@ -1191,7 +1201,7 @@ function lobby(){const L=[...NET.P.values()].sort((a,b)=>a.id-b.id);
 const lob=()=>cast({lob:[...NET.P.values()].map(q=>[q.id,q.cat,q.md,q.win]),busy:NET.busy,ci:NET.ci});
 function hostGo(){if(NET.P.size<2||NET.busy)return;const seed=Math.floor(Math.random()*1e9);NET.busy=1;const ids=[...NET.P.keys()].sort((a,b)=>a-b),nb=NET.bots?Math.max(0,NK-ids.length):0;for(const q of NET.P.values())Object.assign(q,{in:1,d:0});cast({go:seed,ids,ci:NET.ci,nb,md});raceGo(seed,ids,NET.ci,nb,md)}
 function raceGo(seed,ids,ci,nb,m){wake();const om=md;md=m==='hot'?'hot':'mild';fresh(seed,ci,{ids,mine:NET.id,bots:nb});md=om;if(NET.role===2)for(const K of w.K)if(K.cpu)K.net=1;
-  for(const q of NET.P.values())Object.assign(q,{in:ids.includes(q.id)?1:0,d:0});RC={cd:3.6,n:4,end:0,t:0,ls:'',t0:0};cdn=0;$('num').textContent='';show('play')}
+  for(const q of NET.P.values())Object.assign(q,{in:ids.includes(q.id)?1:0,d:0});RC={cd:3.6,n:4,end:0,t:0,ls:'',t0:0};BGM.start();cdn=0;$('num').textContent='';show('play')}
 const pack=K=>[Math.round(K.x*10)/10,Math.round(K.z*10)/10,Math.round(K.y*10)/10,Math.round(K.yaw*100)/100,Math.round(K.v),Math.round(K.lp),K.lap,K.done?1:0,Math.round(K.ft*100)/100,K.boost?1:0,K.air?1:0,K.rs>0?1:0,Math.round(K.vy)];
 const unpack=(K,a)=>{if(!K||!Array.isArray(a))return;K.tx=fin(a[0]);K.tz=fin(a[1]);K.ty=fin(a[2]);K.tyaw=fin(a[3]);K.v=fin(a[4]);K.lp=fin(a[5]);K.lap=fin(a[6])|0;if(a[7]&&!K.done){K.done=1;K.ft=fin(a[8])}K.boost=a[9]?1:0;K.air=a[10]?1:0;K.rs=a[11]?.6:0;K.vy=fin(a[12]);if(K.x===undefined||Math.hypot(K.tx-K.x,K.tz-K.z)>30){K.x=K.tx;K.z=K.tz;K.y=K.ty;K.yaw=K.tyaw}};
 const byId=id=>w&&w.K.find(K=>K.id===id);
