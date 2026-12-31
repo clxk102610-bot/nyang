@@ -390,5 +390,24 @@
    "add": 0,
    "tail": "문제 풀었어요"
   }
+ },
+ {
+  "file": "rpg.html",
+  "src": "cat-rpg",
+  "img": "rpg.png",
+  "name": "냥냥 대모험",
+  "desc": "마왕에게 잡혀간 엄마를 구하러! 레벨업·강화·스킬·파티 사냥 RPG, 6명까지 같이",
+  "land": true,
+  "port": 47795,
+  "hello": "NYANGRPG",
+  "ver": 1,
+  "rec": {
+   "keys": [
+    "catrpg.lv"
+   ],
+   "add": 0,
+   "head": "Lv ",
+   "tail": ""
+  }
  }
 ]
