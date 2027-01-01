@@ -580,7 +580,7 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v,hyp=Math.hypot,TAU_=Math.PI*2;
 const angD=(a,b)=>{let d=a-b;return Math.atan2(Math.sin(d),Math.cos(d))};
 
 // ── 성장: 레벨은 끝이 없다
-const needExp=lv=>Math.round((110*lv*lv+40*lv)*(1+Math.pow(lv/6,1.5))/2); // 27-01-01 사용자 요청으로 반으로
+const needExp=lv=>Math.round((110*lv*lv+40*lv)*(1+Math.pow(lv/6,1.5))/4); // 27-01-01 사용자 요청으로 반, 또 반
 const GRADE=[{n:'보통',c:'#e8e4ee',m:1},{n:'고급',c:'#5fd36a',m:1.15},{n:'희귀',c:'#4fa8ff',m:1.35},{n:'영웅',c:'#b77bff',m:1.6},{n:'전설',c:'#ff9a2e',m:2}];
 /** 강화 성공 확률(+n → +n+1). +5까지는 항상 성공 */
 const enRate=n=>n<5?1:Math.max(.1,1-(n-4)*.1);
@@ -653,6 +653,9 @@ const MK={
  bat:{n:'안개박쥐',hp:58,atk:15,def:3,spd:6,r:.8,ar:1.5,wind:.3,cd:1.2,aggro:11,exp:1.5,gold:1.3},
  bear:{n:'바위곰',hp:115,atk:17,def:7,spd:3.4,r:1.2,ar:2.1,wind:.55,cd:1.9,aggro:9,exp:1.7,gold:1.6,k:'charge'},
  golem:{n:'돌거인',hp:165,atk:20,def:12,spd:1.7,r:1.3,ar:2.8,wind:.8,cd:2.6,aggro:8,exp:1.9,gold:1.8,k:'puff'},
+ fox:{n:'눈여우',hp:72,atk:18,def:5,spd:6.4,r:.9,ar:1.6,wind:.3,cd:1.1,aggro:12,exp:1.6,gold:1.4},
+ yeti:{n:'설인',hp:150,atk:22,def:10,spd:3,r:1.4,ar:2.4,wind:.6,cd:2,aggro:9,exp:1.9,gold:1.8,k:'charge',big:1.25},
+ wisp:{n:'얼음 요정',hp:90,atk:21,def:6,spd:2.6,r:.9,ar:3,wind:.7,cd:2.3,aggro:11,exp:1.8,gold:1.7,k:'puff'},
  wolfK:{n:'늑대 대장 회색이빨',hp:850,atk:28,def:9,spd:5,r:1.6,ar:2.4,wind:.5,cd:1.6,aggro:12,exp:12,gold:10,boss:1,k:'howl',big:1.8},
  sprout:{n:'가시 새싹',hp:60,atk:12,def:4,spd:0,r:.7,ar:9,wind:.8,cd:2.2,aggro:14,exp:.4,gold:.2,k:'seed'},
  rose:{n:'가시덩굴 여왕 로즈벨',hp:5200,atk:44,def:14,spd:1.6,r:2.2,ar:5,wind:.9,cd:2.2,aggro:22,exp:40,gold:30,boss:2,k:'queen',big:2.6}};
@@ -689,7 +692,13 @@ function mkMaps(seed){const r=rnd(seed|0||7);
   for(const o of MT.deco)if(o.k==='rock'&&o.s>1.3&&!MT.obs.some(b=>b.x===o.x&&b.z===o.z))MT.obs.push({x:o.x,z:o.z,r:o.s*.8});
   const mz=(k,n,z0,z1,l0,l1)=>{for(let i=0;i<n;i++){let x,z,ok=0;for(let t=0;t<40&&!ok;t++){z=z0+r()*(z1-z0);x=mp(z)+(r()-.5)*70;ok=x>8&&x<192&&!MT.obs.some(o=>o.r&&hyp(o.x-x,o.z-z)<o.r+2)}MT.sp.push({k,x,z,l0,l1})}};
   mz('bat',20,140,180,16,20);mz('bear',22,95,145,19,24);mz('bat',8,90,130,21,23);mz('golem',22,45,95,23,28);mz('bear',10,10,45,26,30);mz('golem',10,10,45,28,31);
-  return[town,F,rift,MT]}
+  MT.por.push({x:mp(6),z:6,r:3,to:4,tx:100,tz:188});MT.obs=MT.obs.filter(o=>!o.r||hyp(o.x-mp(6),o.z-6)>7);MT.deco=MT.deco.filter(o=>hyp(o.x-mp(6),o.z-6)>7);
+  // 눈꽃 고원: 바위산 꼭대기 너머. 29~45레벨
+  const sp_=z=>100+Math.sin(z/25+1)*30+Math.sin(z/9)*4,SN={id:4,n:'눈꽃 고원',w:200,h:200,obs:[],por:[{x:100,z:195,r:3.5,to:3,tx:mp(6),tz:12}],npc:[],sp:[],deco:[],spawn:[100,186],path:sp_};
+  for(let t=0;t<2200&&SN.deco.length<650;t++){const x=4+r()*192,z=4+r()*192,dp=Math.abs(x-sp_(z));if(dp<7)continue;const big=r()<.5;if(big&&SN.obs.length<420){SN.obs.push({x,z,r:1.3});SN.deco.push(r()<.7?{k:'tree',x,z,s:.8+r()*.8,v:1}:{k:'rock',x,z,s:1.2+r()*.8})}else SN.deco.push({k:r()<.5?'rock':'bush',x,z,s:.4+r()*.7})}
+  const sz=(k,n,z0,z1,l0,l1)=>{for(let i=0;i<n;i++){let x,z,ok=0;for(let t=0;t<40&&!ok;t++){z=z0+r()*(z1-z0);x=sp_(z)+(r()-.5)*70;ok=x>8&&x<192&&!SN.obs.some(o=>o.r&&hyp(o.x-x,o.z-z)<o.r+2)}SN.sp.push({k,x,z,l0,l1})}};
+  sz('fox',22,140,182,29,33);sz('wisp',20,95,140,32,37);sz('fox',8,95,130,34,36);sz('yeti',22,45,95,36,41);sz('wisp',10,10,45,40,44);sz('yeti',10,10,45,42,45);
+  return[town,F,rift,MT,SN]}
 
 /** 부딪힘: 동그라미·네모 장애물에서 밀어냄 */
 function push(map,o,rad){for(const b of map.obs){if(b.r){const dx=o.x-b.x,dz=o.z-b.z,d=hyp(dx,dz),m=b.r+rad;if(d<m&&d>1e-4){o.x=b.x+dx/d*m;o.z=b.z+dz/d*m}}else{const hx=b.w/2+rad,hz=b.d/2+rad,dx=o.x-b.x,dz=o.z-b.z;if(Math.abs(dx)<hx&&Math.abs(dz)<hz){const px=hx-Math.abs(dx),pz=hz-Math.abs(dz);if(px<pz)o.x=b.x+Math.sign(dx||1)*hx;else o.z=b.z+Math.sign(dz||1)*hz}}}
@@ -859,6 +868,9 @@ const ART=(()=>{const P=(c,...p)=>{g.fillStyle=c;g.beginPath();g.moveTo(p[0],p[1
    bat(v,t){const f=Math.sin(t*16),y=-22+Math.sin(t*5)*3;for(const s of[-1,1]){P('#4a3a60',s*4,y-2,s*22,y-12-f*8,s*26,y+2-f*4,s*16,y+4,s*10,y+1)}E('#5a4a72',0,y,10,9);for(const s of[-1,1])P('#5a4a72',s*3,y-7,s*7,y-16,s*8,y-6);eye(3,y-2,2.6,1);eye(-3,y-2,2.2,1);P('#fff',1,y+5,3,y+9,4,y+5);E('rgba(0,0,0,.2)',0,-1,9,2.5,0,0)},
    bear(v,t){const s=Math.sin(t*8)*2;for(const x of[-11,-4,6,12])E('#5a4a3e',x,-5+(x%2?s:-s)*.3,4,6);E('#7a6a5c',0,-18,20,15);for(const[x,y,r]of[[-8,-28,5],[2,-31,4],[-14,-20,3.5]])E('#9a9488',x,y,r,r*.8);E('#7a6a5c',17,-25,10,9);for(const x of[12,21])E('#7a6a5c',x,-33,3.5,3.5);E('#c8b8a0',24,-22,5,4,0,0);E(INK,27,-23,1.8,1.5,0,0);eye(18,-28,2.4,1)},
    golem(v,t){const s=Math.sin(t*4)*1.5;for(const x of[-9,9])P('#7a7a82',x-6,0,x+6,0,x+5,-12,x-5,-12);P('#8e8e96',-18,-12,18,-12,20,-40,-20,-40);for(const sd of[-1,1])P('#7a7a82',sd*20,-38+s,sd*28,-34+s,sd*27,-16+s,sd*19,-18+s);P('#9a9aa2',-10,-40,10,-40,9,-54,-9,-54);g.fillStyle='#7fe0ff';for(const x of[-4,4]){g.beginPath();g.arc(x,-47,2.6,0,TAU);g.fill()}L('#5a5a62',2,-12,-28,-4,-22,6,-30,12,-24);E('#6fc06a',-8,-53,4,2,0,0)},
+   fox(v,t){const s=Math.sin(t*12)*3;for(const x of[-11,-4,6,12])E('#d8e2ec',x,-5,2.6,6+(x%2?s:-s)*.2);g.beginPath();g.moveTo(-14,-14);g.quadraticCurveTo(-30,-20+s,-26,-32);g.lineWidth=9;g.strokeStyle='#f4f8fc';g.stroke();g.strokeStyle=INK;g.lineWidth=3;E('#f4f8fc',-1,-14,15,9);E('#f4f8fc',14,-20,8,7);P('#f4f8fc',16,-16,27,-15,26,-12,16,-12);E(INK,27,-14,1.6,1.4,0,0);P('#f4f8fc',9,-25,10,-35,15,-26);P('#f4f8fc',14,-26,18,-35,20,-24);eye(16,-21,2.3,1)},
+   yeti(v,t){const s=Math.sin(t*7)*2;for(const x of[-8,8])E('#e8f0f8',x,-5+(x>0?s:-s)*.3,6,7);E('#f4f8fc',0,-24,17,19);for(const sd of[-1,1])E('#e8f0f8',sd*17,-22+s,6,12,sd*.3);E('#9ab8d8',3,-34,9,7,0,0);eye(0,-35,2.5,1);eye(7,-35,2.2,1);P('#fff',1,-29,3,-25,5,-29);for(const sd of[-1,1])P('#cfe0f0',sd*8,-41,sd*12,-48,sd*4,-42)},
+   wisp(v,t){const y=-30+Math.sin(t*4)*4;g.globalAlpha=.4;E('#bfefff',0,y,26,26,0,0);g.globalAlpha=1;g.strokeStyle='#4a86b8';P('#e8fbff',0,y-24,15,y,0,y+20,-15,y);P('#8fd8ff',0,y-14,8,y,0,y+11,-8,y);g.strokeStyle=INK;eye(-3,y-2,3.2,1);eye(5,y-2,2.8,1);for(let i=0;i<5;i++){const a=t*3+i*1.26;E('#fff',Math.cos(a)*24,y+Math.sin(a)*10,2.6,2.6,0,0)}},
    sprout(v,t){const q=Math.sin(t*5)*3;L('#3c8a3a',5,0,0,q*.3,-22);for(const s of[-1,1]){P('#4fb04a',0,-12,s*14,-20+q*.3,s*16,-12);P('#2c6a2a',s*14,-20,s*17,-24,s*12,-20)}E('#5fd05a',q*.3,-28,9,8);P('#fff',-3+q*.3,-25,0+q*.3,-21,3+q*.3,-25);eye(3+q*.3,-31,2.4,1)},
    rose(v,t,c,big){const q=Math.sin(t*2.5);for(let i=0;i<6;i++){const a=-Math.PI*.1-i*Math.PI/7;g.beginPath();g.moveTo(0,-14);g.quadraticCurveTo(Math.cos(a)*30,-14+Math.sin(a)*12+q*3,Math.cos(a)*38,-4+Math.sin(a*2)*6);g.strokeStyle='#2c6a2a';g.lineWidth=6;g.stroke();g.strokeStyle=INK;g.lineWidth=3}
      P('#3c8a3a',-14,0,-10,-40,10,-40,14,0);for(let i=0;i<5;i++)P('#2c6a2a',-12+i*1,-8-i*7,-18,-11-i*7,-11,-14-i*7);E('#ffd0dc',0,-46,10,11);eye(4,-47,2.6,1);eye(-3,-47,2.2,1);P('#c8204a',-3,-40,0,-38,3,-40);
@@ -1007,7 +1019,8 @@ void main(){vec3 d=normalize(vD);float y=d.y;
    {zen:'#3d8fe8',hor:'#d4ecfb',gnd:'#8ac46a',sun:'#fff3dd',el:.55,cov:.35,g1:'#7cc45a',g2:'#a2d872',dirt:'#d8b888',fog:[110,300],ray:.35,gr:[[.95,.98,1.04],[1.05,1.02,.97],1.12,.2,.3]},
    {zen:'#3576c8',hor:'#cfe6d6',gnd:'#4a8a40',sun:'#fff0d0',el:.42,cov:.45,g1:'#4f9a42',g2:'#78b850',dirt:'#b89468',fog:[70,230],ray:.6,gr:[[.92,.98,1.0],[1.06,1.03,.94],1.1,.24,.38]},
    {zen:'#0c0618',hor:'#4a1f6a',gnd:'#20102e',sun:'#c890ff',el:.4,cov:0,g1:'#3a2a50',g2:'#523a6a',dirt:'#2a1c3a',fog:[45,150],ray:.2,gr:[[.9,.88,1.1],[1.05,1.0,1.08],1.15,.3,.5]},
-   {zen:'#5a7a9a',hor:'#c8d2dc',gnd:'#6a7a6a',sun:'#fff4e4',el:.38,cov:.6,g1:'#7a8a6e',g2:'#9aa48a',dirt:'#a89a88',fog:[50,190],ray:.5,gr:[[.96,.98,1.02],[1.03,1.02,.99],1.08,.22,.34]}];
+   {zen:'#5a7a9a',hor:'#c8d2dc',gnd:'#6a7a6a',sun:'#fff4e4',el:.38,cov:.6,g1:'#7a8a6e',g2:'#9aa48a',dirt:'#a89a88',fog:[50,190],ray:.5,gr:[[.96,.98,1.02],[1.03,1.02,.99],1.08,.22,.34]},
+   {zen:'#6a9ad8',hor:'#e4eef8',gnd:'#c8d8e8',sun:'#fffaf0',el:.36,cov:.5,g1:'#e6eef6',g2:'#cddbe8',dirt:'#aebccb',fog:[55,200],ray:.55,gr:[[.97,.99,1.04],[1.02,1.02,1.0],1.06,.2,.3]}];
   let MAPN=-1,EN=new Map(),TGM=new Map(),DRM=new Map(),FX=[],POPS=[],stopT=0,flashR=0,zoneT=0,zoneN='',bigT=0,bigN='',PORT=[],FOUNT=null,_sp=null,_v3=null,lvT=0;
   const hAt=(x,z)=>{if(!VMAP)return 0;const m=VMAP;let h=(Math.sin(x*.07+m.id)*Math.cos(z*.06)+Math.sin(x*.023-z*.031)*1.6)*.35;if(m.path){const d=Math.abs(x-m.path(z));if(m.id===3)h*=2.6;h*=sm01((d-4)/10);if(m.id===1&&Math.hypot(x-130,z-26)<24)h*=.2}else if(m.id===0){h*=sm01((Math.hypot(x-50,z-50)-30)/14)}return h};
   const sm01=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
@@ -1150,7 +1163,7 @@ void main(){vec3 d=normalize(vD);float y=d.y;
     for(const p of PORT){if(p.k==='smoke'&&Math.random()<dt*4)emit(SMK,p.x,p.y,p.z,rn()*.4,1.4,rn()*.4,3,1.2,'#d8d8e0',.35,-.1,.3,2);if(p.k==='rift'){p.g.children[0].rotation.z+=dt*.8;const on=!p.need||(V.pfs.get(V.me)||{}).fl&&(V.pfs.get(V.me).fl[p.need]);p.g.visible=!!on;if(on&&Math.random()<dt*20){const a=Math.random()*TAU;emit(SPK,p.x+Math.cos(a)*2.4,p.y+Math.sin(a)*2.4,p.z,0,0,0,.8,.4,'#c090ff',1,0,1,-.5)}}
       if(p.k==='floor'){const on=V.rift&&V.rift.open;p.m.material.emissiveIntensity=on?1.5+Math.sin(T3*6)*.5:.4;if(on&&Math.random()<dt*30){const a=Math.random()*TAU;emit(SPK,40+Math.cos(a)*2.6,.3,40+Math.sin(a)*2.6,0,3,0,1,.4,'#c090ff',1,0,1,-.5)}}}
     if(FOUNT&&Math.random()<dt*30)emit(SMK,FOUNT[0]+rn()*.3,FOUNT[1],FOUNT[2]+rn()*.3,rn()*3,4+Math.random()*2,rn()*3,1,.25,'#bfe8ff',.8,9,0,0);
-    if(MAPN===1&&Math.random()<dt*6)emit(SPK,me.x+rn()*40,1+Math.random()*4,me.z+rn()*30,rn()*.5,.2,rn()*.5,3,.25,'#f0ff90',.8,0,0,0);if(MAPN===2&&Math.random()<dt*10)emit(SPK,me.x+rn()*40,Math.random()*5,me.z+rn()*30,0,.4,0,3,.3,'#b070ff',.8,-.1,0,0);
+    if(MAPN===1&&Math.random()<dt*6)emit(SPK,me.x+rn()*40,1+Math.random()*4,me.z+rn()*30,rn()*.5,.2,rn()*.5,3,.25,'#f0ff90',.8,0,0,0);if(MAPN===4&&Math.random()<dt*14)emit(SPK,me.x+rn()*40,6+Math.random()*4,me.z+rn()*30,rn()*.3,-1.2,rn()*.3,4,.2,'#ffffff',.9,0,0,0);if(MAPN===2&&Math.random()<dt*10)emit(SPK,me.x+rn()*40,Math.random()*5,me.z+rn()*30,0,.4,0,3,.3,'#b070ff',.8,-.1,0,0);
     stepPS(SPK,dt);stepPS(SMK,dt);SU.uT.value=T3;
     // 카메라: 비스듬히 내려다봄
     const ME=EN.get('p'+V.me)||{rx:me.x,rz:me.z},zm=[.72,1,1.35][VIEW.zoom|0],tx=ME.rx,tz=ME.rz,ty=hAt(tx,tz);if(!cam){cam=new E.Vector3(tx,ty+12*zm,tz+10*zm);camV=new E.Vector3(tx,ty,tz)}
