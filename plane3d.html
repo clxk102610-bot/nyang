@@ -196,7 +196,9 @@ function draw(){if(!document.body)return;const show=L.length>1&&can();
     b.onpointerdown=e=>{if(e&&e.preventDefault)e.preventDefault();if(id==='mic'){if(mic||busy){off();pref(0)}else{pref(1);on()}}else{const p=I.get(id);if(mute.has(id))mute.delete(id);else mute.add(id);if(p)p.el.muted=mute.has(id);draw()}};box.append(b)}
   if(show&&note){const d=document.createElement('div');d.textContent=note;d.style.cssText='flex-basis:100%;width:max-content;max-width:60vw;font-size:14px;color:#fff;background:rgba(43,36,51,.85);border-radius:10px;padding:6px 10px;text-align:left';box.append(d)}}
 setInterval(()=>{for(const p of I.values())if(p.rx&&p.rx.getSynchronizationSources){const s=p.rx.getSynchronizationSources()[0];p.lv=s&&s.audioLevel||0}for(const r of RX.values())if(Date.now()-r.at>300)r.lv=0;draw()},250);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)off()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)off();else{autoT=0;setTimeout(sync,900)}});
+// 켜 둔 마이크는 끌 때까지: 화면을 누르는 순간 다시 켜 본다(허락이 필요한 폰도 손을 대면 켜짐)
+document.addEventListener('pointerdown',()=>{if(!mic&&!busy&&L.length>1&&Date.now()-autoT>4000)sync()},true);
 window.VOICE={on,off,get L(){return L},get mic(){return!!mic},get out(){return[...O.values()].filter(p=>p.ok).length},get in(){return[...I.values()].filter(p=>p.ok).length},get I(){return I},get RL(){return RL},get RX(){return RX}};
 return{got,ev,reset}})();
 

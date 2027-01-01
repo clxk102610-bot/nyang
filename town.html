@@ -382,6 +382,9 @@ const VC=(()=>{let mic=null,busy=0,src,sp,mute,buf=new Float32Array(FR),n=0,pos=
   return{on,off,hear,feed,tick(){for(const[i,o]of I){const p=P.get(i);if(!p){try{o.g.disconnect()}catch(e){}I.delete(i)}else o.g.gain.value=at?1:loud(Math.hypot(p.x-X,p.y-Y))}},get mic(){return!!mic},get lv(){return mic&&hang>0?lv:0},get I(){return I}}})();
 window.VOICE={off:VC.off};document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(()=>TV.wake(),600);if(document.hidden)VC.off();else if(want&&!ws){retry=0;link()}});
 const micPref=v=>{try{localStorage.setItem('nyang.mic',v?'1':'0')}catch(e){}};
+// 켜 둔 마이크는 끌 때까지: 화면이 잠깐 꺼졌다 켜져도, 손을 대는 순간에도 다시 켠다
+let micT=0;const micAuto=()=>{try{if(live&&!VC.mic&&localStorage.getItem('nyang.mic')==='1'&&store.get('micok',0)&&Date.now()-micT>4000){micT=Date.now();wake();VC.on()}}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(micAuto,900)});document.addEventListener('pointerdown',()=>{if(!VC.mic)micAuto()},true);
 $('mic').onclick=()=>{if(VC.mic){VC.off();micPref(0);return}micPref(1);if(store.get('micok',0)){VC.on();return}sheet('<h2>🎤 마이크를 켤까요?</h2><p><b>가까이 있는 사람 모두</b>에게 내 목소리가 들려요. 모르는 사람도 있을 수 있어요.\n\n이름, 학교, 집 주소, 전화번호는 절대 말하지 마세요.\n싫은 사람은 그 고양이를 눌러 막을 수 있어요.\n어린이는 어른에게 먼저 물어보세요.</p>',[['켜기',()=>{store.set('micok',1);close_();VC.on()},'y'],['안 켤래요',()=>{micPref(0);close_()}]])};
 // ═════ 처음 화면
 const mineCats=()=>{let L=[];const M=me?me.cats||[]:store.get('cats',[]);try{L=JSON.parse(localStorage.getItem('catstair.own')||'[]')}catch(e){}return[...new Set([...Array(12).keys(),...(Array.isArray(L)?L.filter(i=>CATS[i]):[]),...M.filter(i=>CATS[i])])].sort((a,b)=>a-b)};
