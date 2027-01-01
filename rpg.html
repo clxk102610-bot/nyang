@@ -1008,10 +1008,12 @@ window.onNet=(id,s)=>{if(!NET.role)return;
 
 // ═════ 온라인: 냥냥마을처럼 누구나 들어오는 세계. 서버(nyang-adv)가 세계를 돌리고 이 폰은 조작만 보낸다 ═════
 // 인터넷이 안 되면 이 폰에서 혼자 돌리다가, 이어지면 바로 온라인으로 바뀐다. 레벨·장비·돈은 늘 이 폰에 저장
-const ONL={ws:null,url:'wss://adv.nyang-4a9c3511.workers.dev/ws',want:0,k:0,t:0,ch:0,n:0,old:0};
-const onlOn=()=>store.get('online',1)&&!ONL.old&&/^wss:/.test(ONL.url)&&typeof WebSocket!=='undefined';
+const ONL={ws:null,url:'wss://adv.nyang-4a9c3511.workers.dev/ws',want:0,k:0,t:0,ch:0,n:0,old:0,pt:''};
+// 냥냥마을 오락실에서 같이 바닥에 선 친구들: 같은 표 번호를 서버에 보내 같은 채널로 모인다
+try{const v=JSON.parse(localStorage.getItem('nyang.party')||'null');if(v&&Date.now()-v.t<90000&&/^\d{6}$/.test(v.c)&&decodeURIComponent(location.pathname).endsWith('/'+v.g)){localStorage.removeItem('nyang.party');ONL.pt=v.c}}catch(e){}
+const onlOn=()=>(store.get('online',1)||ONL.pt)&&!ONL.old&&/^wss:/.test(ONL.url)&&typeof WebSocket!=='undefined';
 function online(){if(!onlOn()||ONL.ws||st!=='play'||!sv)return;ONL.want=1;clearTimeout(ONL.t);let ws;try{ws=new WebSocket(ONL.url)}catch(e){return onlRetry()}ONL.ws=ws;onlHud();
-  ws.onopen=()=>{const p=VIEW.P.get(ME);ws.send(JSON.stringify({hi:'ea8a7e9841',pf:myPf(),at:p?[p.map,R1(p.x),R1(p.z)]:[sv.map||0,sv.x||0,sv.z||0]}))};
+  ws.onopen=()=>{const p=VIEW.P.get(ME);ws.send(JSON.stringify({hi:'ea8a7e9841',pt:ONL.pt||undefined,pf:myPf(),at:p?[p.map,R1(p.x),R1(p.z)]:[sv.map||0,sv.x||0,sv.z||0]}))};
   ws.onmessage=e=>{if(ONL.ws!==ws)return;let o;try{o=JSON.parse(e.data)}catch(x){return}if(o)onlMsg(o)};
   ws.onclose=()=>{if(ONL.ws!==ws)return;ONL.ws=null;const was=NET.on;NET.on=0;if(was){NET.role=0;if(st==='play'&&sv)soloHere('인터넷이 끊겨서 혼자 하는 중이에요. 다시 이어 볼게요')}onlHud();if(ONL.want)onlRetry()}}
 function onlRetry(){clearTimeout(ONL.t);ONL.k=Math.min(ONL.k+1,5);ONL.t=setTimeout(online,Math.min(30000,1000*2**ONL.k))}
@@ -1020,7 +1022,7 @@ function soloHere(msg){const p=VIEW.P.get(ME);if(p&&p.map!==2){sv.map=p.map;sv.x
 function onlMsg(o){
   if(o.old){ONL.old=1;offline();say('새 버전이 나왔어요! 냥냥게임을 업데이트하면 온라인으로 같이 놀 수 있어요',4000);return}
   if(o.full){offline();say('온라인 세계가 꽉 찼어요. 잠시 혼자 놀아요',2600);return}
-  if(typeof o.you==='number'){for(const d of VIEW.drops.splice(0))take(d);NET.role=2;NET.on=1;ONL.k=0;NET.id=ME=VIEW.me=o.you;ONL.ch=o.ch;ONL.n=o.n;W0=null;VIEW.M.clear();VIEW.P.clear();VIEW.PR=[];VIEW.TG=[];VIEW.pfs.clear();VIEW.pfs.set(ME,myPf());onlHud();hud();say('온라인 '+o.ch+'채널! 다른 냥이들과 같이 모험해요',2600);return}
+  if(typeof o.you==='number'){for(const d of VIEW.drops.splice(0))take(d);NET.role=2;NET.on=1;ONL.k=0;NET.id=ME=VIEW.me=o.you;ONL.ch=o.ch;ONL.n=o.n;W0=null;VIEW.M.clear();VIEW.P.clear();VIEW.PR=[];VIEW.TG=[];VIEW.pfs.clear();VIEW.pfs.set(ME,myPf());onlHud();hud();say(ONL.pt?'친구들과 같은 '+o.ch+'채널에 왔어요! 같이 모험해요':'온라인 '+o.ch+'채널! 다른 냥이들과 같이 모험해요',2600);return}
   if(!NET.on)return;if(o.n)ONL.n=o.n;
   if(o.s){viewFrom(o.s);if(o.pf)for(const[id,p]of o.pf)if(id!==ME)VIEW.pfs.set(id,p);if(o.e)onEvents(o.e)}
   if(o.rw&&o.rw.pid===ME)reward(o.rw)}
@@ -1215,6 +1217,8 @@ function viewFrom(s){const V=VIEW,seen=new Set;V.t=s.t;V.rift=s.rift;
 $('new').onclick=()=>{wake();SND.ui();if(load()){win('새로 시작',`<p>지금 캐릭터가 지워져요. 정말 새로 시작할까요?</p><div class="row"><button class="b y" id="yes">새로 시작</button><button class="b" id="no">아니요</button></div>`,()=>{$('win').style.display='flex';$('yes').onclick=()=>{closeWin();newGame()};$('no').onclick=closeWin})}else newGame()};
 $('cont').onclick=()=>{wake();SND.ui();sv=load();if(!sv)return;startSolo(false);marks();ONL.k=0;online()};
 $('mt').onclick=()=>{wake();SND.ui();store.set('online',store.get('online',1)?0:1);home()};
+// 오락실에서 같이 하기로 왔으면 바로 시작 (캐릭터가 없으면 고양이 고르기부터)
+if(ONL.pt)setTimeout(()=>{if(st!=='home')return;if(load())$('cont').onclick();else newGame()},300);
 
 R3_pop=(s,x,z)=>R3.pop&&R3.pop(s,x,z);show('home');requestAnimationFrame(frame);
 }
