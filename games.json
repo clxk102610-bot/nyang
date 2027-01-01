@@ -90,6 +90,26 @@
   }
  },
  {
+  "file": "stairs2.html",
+  "src": "cat-stairs2",
+  "img": "stairs2.png",
+  "name": "냥냥계단2",
+  "desc": "블러드 언어로 새로 만든 계단! 피버·방석·9개 동네, 6명까지 경주",
+  "land": false,
+  "port": 47805,
+  "hello": "NYANGSTAIR2",
+  "ver": 1,
+  "rec": {
+   "keys": [
+    "catstair2.best.mild",
+    "catstair2.best.hot"
+   ],
+   "add": 0,
+   "head": "최고 ",
+   "tail": "칸"
+  }
+ },
+ {
   "file": "run.html",
   "src": "cat-run",
   "img": "run.png",
