@@ -613,8 +613,19 @@ const SK={
  hammer:{n:'빛의 망치',e:'🔨',job:'pri',lv:20,mp:16,cd:8,k:'at',r:3.4,m:2.6,ml:.25,stun:1.2,hits:1,d:'빛의 망치로 쾅'},
  stab:{n:'연속 찌르기',e:'🗡',job:'thf',lv:10,mp:10,cd:5,k:'multi',r:2.6,arc:1.4,m:.75,ml:.08,hits:5,gap:.09,d:'눈 깜짝할 새 다섯 번'},
  shade:{n:'그림자 걸음',e:'👣',job:'thf',lv:15,mp:14,cd:9,k:'blink',r:10,m:3,ml:.35,d:'몬스터 뒤로 사라졌다 나타나 치명타'},
- venom:{n:'독 바르기',e:'🧪',job:'thf',lv:20,mp:14,cd:18,k:'buff',b:'poison',v:.35,vl:.04,t:10,d:'공격에 독이 묻어요'}};
-const SKMAX=10;
+ venom:{n:'독 바르기',e:'🧪',job:'thf',lv:20,mp:14,cd:18,k:'buff',b:'poison',v:.35,vl:.04,t:10,d:'공격에 독이 묻어요'},
+ iron:{n:'단단한 털',e:'🪨',job:'any',lv:12,mp:12,cd:18,k:'buff',b:'def',v:.3,vl:.03,t:6,d:'잠깐 털이 단단해져 덜 아파요'},
+ quake:{n:'땅 가르기',e:'🌋',job:'war',lv:25,mp:20,cd:9,k:'at',r:4.4,m:2.8,ml:.28,stun:1.2,hits:1,d:'땅을 내리쳐 둘레를 기절시켜요'},
+ storm:{n:'칼바람',e:'🌪️',job:'war',lv:30,mp:26,cd:11,k:'circ',r:4.6,m:1.3,ml:.14,hits:4,kb:3,d:'칼바람이 네 번 휘몰아쳐요'},
+ snipe:{n:'저격',e:'🔭',job:'arc',lv:25,mp:18,cd:9,k:'pierce',m:5,ml:.45,d:'아주 센 화살 한 발로 꿰뚫어요'},
+ fan5:{n:'다섯 발 쏘기',e:'🎇',job:'arc',lv:30,mp:22,cd:6,k:'fan',n_:5,sp:.22,m:1.7,ml:.18,d:'화살 다섯 발을 넓게'},
+ meteor:{n:'별똥별',e:'☄️',job:'mag',lv:25,mp:28,cd:12,k:'at',r:5,m:3,ml:.3,hits:2,gap:.5,d:'별똥별이 두 번 떨어져요'},
+ blizz:{n:'눈보라',e:'🌨️',job:'mag',lv:30,mp:32,cd:14,k:'circ',r:7,m:1.4,ml:.15,hits:3,stun:1,d:'큰 눈보라로 얼리며 세 번'},
+ holy:{n:'성스러운 고리',e:'💫',job:'pri',lv:25,mp:20,cd:8,k:'circ',r:5,m:2.1,ml:.22,hits:1,kb:4,d:'빛의 고리로 둘레를 때려요'},
+ bless:{n:'큰 치유',e:'💖',job:'pri',lv:30,mp:30,cd:20,k:'heal',r:12,v:.5,vl:.03,d:'멀리 있는 친구까지 크게 낫게'},
+ knives:{n:'단검 부채',e:'🔪',job:'thf',lv:25,mp:16,cd:6,k:'fan',n_:5,sp:.3,m:1.3,ml:.14,d:'단검 다섯 개를 던져요'},
+ assas:{n:'암살',e:'🌑',job:'thf',lv:30,mp:24,cd:14,k:'blink',r:12,m:5.5,ml:.5,d:'그림자처럼 뒤로 가서 아주 큰 한 방'}};
+const SKMAX=20;
 /** 스킬 레벨이 오를수록: 힘 m+ml*(레벨-1) */
 const skMul=(s,l)=>(s.m||0)+(s.ml||0)*(l-1);
 
@@ -1101,9 +1112,9 @@ void main(){vec3 d=normalize(vD);float y=d.y;
     else if(e.e==='hurt'){burst(e.x,1.2,e.z,8,'#ff5a6a',5,.4,.35);pop(e.x,e.z,String(e.d),'#ff6070',e.p===me?26:16);const en=V.ents.get('p'+e.p);if(en)en.flash=.12;if(e.p===me){flashR=e.big?.7:.4;shk=Math.max(shk,e.big?.7:.35)}}
     else if(e.e==='heal'){burst(e.x,1,e.z,14,'#7affa0',3,.35,.8,-3);pop(e.x,e.z,'+'+e.d,'#7affa0',22)}
     else if(e.e==='boom'){burst(e.x,1,e.z,40,'#ff8a3a',11,1,.6,1);burst(e.x,1,e.z,20,'#ffe08a',6,.8,.5);ring(e.x,e.z,e.r,'#ffb060',.35);shk=Math.max(shk,.45)}
-    else if(e.e==='area'){ring(e.x,e.z,e.r,e.s==='hammer'?'#ffe08a':'#8fe0ff',.6);for(let k=0;k<24;k++){const a=Math.random()*TAU,r=Math.random()*e.r;emit(SPK,e.x+Math.cos(a)*r,9+Math.random()*4,e.z+Math.sin(a)*r,0,-26,0,.45,.35,e.s==='hammer'?'#ffe08a':'#cfefff',1,0,0,-.5)}}
+    else if(e.e==='area'){ring(e.x,e.z,e.r,(e.s==='hammer'||e.s==='quake')?'#ffe08a':'#8fe0ff',.6);for(let k=0;k<24;k++){const a=Math.random()*TAU,r=Math.random()*e.r;emit(SPK,e.x+Math.cos(a)*r,9+Math.random()*4,e.z+Math.sin(a)*r,0,-26,0,.45,.35,(e.s==='hammer'||e.s==='quake')?'#ffe08a':'#cfefff',1,0,0,-.5)}}
     else if(e.e==='chain'){bolt(e.pts);for(const[x,z]of e.pts.slice(1))burst(x,1.2,z,10,'#cfe8ff',7,.5,.3)}
-    else if(e.e==='sk'){const s=SK[e.s];if(!s)return;if(s.k==='circ'){ring(e.x,e.z,s.r,e.s==='ice'?'#9fe8ff':'#fffbe0',.4);if(e.s==='ice')for(let k=0;k<30;k++){const a=k/30*TAU;emit(SPK,e.x+Math.cos(a)*s.r,1,e.z+Math.sin(a)*s.r,0,3,0,.7,.6,'#cff4ff',1,0,1,0)}else slash(e.x,e.z,e.a,s.r,TAU-.01,'#fffbe0',1)}
+    else if(e.e==='sk'){const s=SK[e.s];if(!s)return;if(s.k==='circ'){ring(e.x,e.z,s.r,(e.s==='ice'||e.s==='blizz')?'#9fe8ff':'#fffbe0',.4);if((e.s==='ice'||e.s==='blizz'))for(let k=0;k<30;k++){const a=k/30*TAU;emit(SPK,e.x+Math.cos(a)*s.r,1,e.z+Math.sin(a)*s.r,0,3,0,.7,.6,'#cff4ff',1,0,1,0)}else slash(e.x,e.z,e.a,s.r,TAU-.01,'#fffbe0',1)}
       if(s.k==='arc'||s.k==='multi')slash(e.x,e.z,e.a,(s.r||3)+.3,s.arc||2,'#ffe8a0',1);if(s.k==='buff'||s.k==='shield')ring(e.x,e.z,2,e.s==='venom'?'#7aff7a':'#8fc8ff',.5);if(s.k==='heal')ring(e.x,e.z,s.r||2,'#7affa0',.6)}
     else if(e.e==='dash'){for(let k=0;k<20;k++){const t=k/20;emit(SMK,e.x0+(e.x-e.x0)*t,.6,e.z0+(e.z-e.z0)*t,0,1,0,.5,.8,'#ffffff',.6,0,2,1)}slash(e.x,e.z,Math.atan2(e.z-e.z0,e.x-e.x0),3,1.6,'#ffe08a',1)}
     else if(e.e==='blink'){burst(e.x,1,e.z,20,'#b070ff',5,.6,.5)}
